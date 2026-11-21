@@ -6,7 +6,7 @@ const num = (x,d=2)=> x===null||x===undefined||Number.isNaN(Number(x)) ? "—" :
 function toast(message){let n=$("toast");n.textContent=message;n.style.display="block";setTimeout(()=>{n.style.display="none"},6500)}
 async function api(url,opts={}){const response=await fetch(url,opts);let body=await response.json().catch(()=>({detail:"پاسخ نامعتبر سرور"}));if(!response.ok)throw new Error(body.detail||`HTTP ${response.status}`);return body}
 const tagClass = s=> s==="DEMO_ONLY"?"warn":s==="AVOID"||s==="STALE_DATA"||s==="INSUFFICIENT_DATA"?"bad":"";
-const statusName={DEMO_ONLY:"شبیه‌سازی",WATCH_UNVERIFIED:"نیازمند تأیید",AVOID:"ضعیف / اجتناب",STALE_DATA:"داده قدیمی",INSUFFICIENT_DATA:"داده ناکافی"};
+const statusName={DEMO_ONLY:"شبیه‌سازی",PROVIDER_RESEARCH:"پژوهش با داده ارائه‌دهنده",WATCH_UNVERIFIED:"نیازمند تأیید",AVOID:"ضعیف / اجتناب",STALE_DATA:"داده قدیمی",INSUFFICIENT_DATA:"داده ناکافی"};
 const currency=x=>x==null?"—":`$${num(x,2)}`;
 function lineChart(samples){if(!samples||samples.length<2)return "<div class='empty'>داده نمودار موجود نیست.</div>";
   let values=samples.map(d=>d.close);let min=Math.min(...values),max=Math.max(...values);let range=max-min||1;
@@ -20,7 +20,7 @@ function renderCards(){
   <div class="card-top"><span class="tag ${tagClass(r.status)}">${escapeHTML(statusName[r.status]||r.status)}</span><span class="ticker">${escapeHTML(r.symbol)}</span></div>
   <div class="score">${r.score==null?"—":num(r.score,0)}<small> /100</small></div>
   <div class="card-foot"><span>RSI: <b dir="ltr">${num(m.rsi14)}</b></span><span>RVOL: <b dir="ltr">${num(m.daily_rvol20)}×</b></span></div></button>`
- }).join(""):"<div class='empty'>هیچ نمادی موجود نیست. ابتدا CSV وارد کنید.</div>";
+ }).join(""):"<div class='empty'>هیچ نتیجه‌ای برای نمایش وجود ندارد.</div>";
  document.querySelectorAll(".stock-card").forEach(el=>el.addEventListener("click",()=>selectReport(el.dataset.symbol)));
 }
 function selectReport(symbol){
@@ -31,10 +31,11 @@ function selectReport(symbol){
   ["EMA 200",currency(m.ema200)],["RSI 14",num(m.rsi14)],["MACD Histogram",num(m.macd?.histogram,4)],
   ["ATR 14",currency(m.atr14)],["Daily RVOL (کامل)",m.daily_rvol20==null?"—":`${num(m.daily_rvol20)}×`],
   ["حمایت مکانیکی ۲۰روزه",currency(m.support_prev20)],["مقاومت مکانیکی ۲۰روزه",currency(m.resistance_prev20)],
-  ["Session VWAP","ناموجود: داده روزانه"],["Time-adjusted RVOL","ناموجود: داده روزانه"]];
+  ["Session VWAP",m.vwap_session==null?"ناموجود":currency(m.vwap_session)],["Time-adjusted RVOL",m.time_adjusted_rvol==null?"ناموجود":`${num(m.time_adjusted_rvol)}×`]];
  let news=r.agents.news.evidence||[],fund=r.agents.earnings.metrics;
  let html=`<div class="detail-head"><div><span class="eyebrow">AGENT ANALYSIS / ${escapeHTML(r.symbol)}</span><h2 dir="ltr" style="text-align:right">${escapeHTML(r.symbol)} <span class="tag ${tagClass(r.status)}">${escapeHTML(statusName[r.status]||r.status)}</span></h2></div><span class="subtle">${escapeHTML(r.metadata.provenance)}</span></div>
  <p class="subtle">تاریخ آخرین کندل (برلین): <b dir="ltr">${escapeHTML(r.metadata.as_of_berlin)}</b> · منبع: ${escapeHTML(r.metadata.source_name)}</p>
+ ${r.metadata.mode==="provider"?`<p class="subtle">خوراک: ${escapeHTML(r.metadata.feed)} · تاریخ کندل روزانه: <b dir="ltr">${escapeHTML(r.metadata.daily_session_date)}</b> · جلسه درون‌روزی: <b dir="ltr">${escapeHTML(r.metadata.session_date)}</b> · آخرین داده درون‌روزی (UTC): <b dir="ltr">${escapeHTML(r.metadata.intraday_as_of_utc)}</b> · زمان دریافت (UTC): <b dir="ltr">${escapeHTML(r.metadata.retrieved_at_utc)}</b></p>`:""}
  <div class="twocol">
  <div class="subpanel"><h3>نمودار آخرین ۹۰ کندل</h3>${lineChart(r.market_data_sample)}</div>
  <div class="subpanel"><h3>نتایج کنترل ریسک — صرفاً آموزشی</h3><table class="metrics">
@@ -49,31 +50,46 @@ function selectReport(symbol){
  <ul class="muted-list">${r.warnings.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul>
  ${r.agents.synthesis.status==="completed"?`<h3>نقد اختیاری مدل زبانی</h3><p style="line-height:2">${escapeHTML(r.agents.synthesis.reasons.join("\n"))}</p>`:""}
  </div>
- <div class="paper-form"><strong>ثبت فرضی در دفتر:</strong><input type="number" min="1" max="100000" id="paper-qty" value="${Math.max(1,rm.max_whole_shares||1)}" aria-label="تعداد سهم"/><button class="secondary" id="paper-buy">ثبت خرید آزمایشی</button><button class="ghost" id="paper-sell">ثبت فروش آزمایشی</button><span class="subtle">بدون هیچ ارتباطی با کارگزار</span></div>`;
+ ${r.metadata.mode==="provider"?"":`<div class="paper-form"><strong>ثبت فرضی در دفتر:</strong><input type="number" min="1" max="100000" id="paper-qty" value="${Math.max(1,rm.max_whole_shares||1)}" aria-label="تعداد سهم"/><button class="secondary" id="paper-buy">ثبت خرید آزمایشی</button><button class="ghost" id="paper-sell">ثبت فروش آزمایشی</button><span class="subtle">بدون هیچ ارتباطی با کارگزار</span></div>`}`;
  $("details").innerHTML=html;$("details").hidden=false;
- $("paper-buy").addEventListener("click",()=>paperTrade(r.symbol,"BUY"));
- $("paper-sell").addEventListener("click",()=>paperTrade(r.symbol,"SELL"));
+ $("paper-buy")?.addEventListener("click",()=>paperTrade(r.symbol,"BUY",r.metadata.mode));
+ $("paper-sell")?.addEventListener("click",()=>paperTrade(r.symbol,"SELL",r.metadata.mode));
+}
+async function loadSymbols(mode){
+ const {symbols}=await api(`/api/symbols?mode=${encodeURIComponent(mode)}`);
+ if($("mode").value===mode){
+  $("symbol-options").replaceChildren(...symbols.map(symbol=>new Option(symbol,symbol)));
+ }
+ return symbols;
 }
 async function run(){
  let mode=$("mode").value,capital=Number($("capital").value),loss=Number($("loss").value),llm=$("llm").checked;
+ const selected=$("analysis-symbol").value.trim().toUpperCase();
+ if(selected&&!/^[A-Z][A-Z0-9.]{0,9}$/.test(selected)){toast("نماد معتبر وارد کنید.");return}
  if(!(capital>0&&loss>0&&loss<=capital)){toast("سرمایه و سقف زیان را اصلاح کنید.");return}
  $("run").disabled=true;$("progress").textContent="دریافت و تحلیل داده‌ها...";
+ const errors=[];
+ $("analysis-errors").hidden=true;
+ reports=[];active=null;$("details").hidden=true;$("results").replaceChildren();
  try{
-  const s=await api(`/api/symbols?mode=${encodeURIComponent(mode)}`);
-  reports=[];
-  for(let i=0;i<s.symbols.length;i++){
-    let symbol=s.symbols[i];$("progress").textContent=`تحلیل ${i+1} از ${s.symbols.length}: ${symbol}`;
+  const symbols=selected?[selected]:await loadSymbols(mode);
+  for(let i=0;i<symbols.length;i++){
+    let symbol=symbols[i];$("progress").textContent=`تحلیل ${i+1} از ${symbols.length}: ${symbol}`;
     try{reports.push(await api(`/api/analyze/${encodeURIComponent(symbol)}?mode=${mode}&capital_usd=${capital}&max_loss_usd=${loss}&llm=${llm}`))}
-    catch(e){toast(`${symbol}: ${e.message}`)}
+    catch(e){errors.push(`${symbol}: ${e.message}`)}
   }
   reports.sort((a,b)=>(b.score??-1)-(a.score??-1));active=reports[0]?.symbol||null;
   $("run-time").textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date());
   renderCards();if(active)selectReport(active);else $("details").hidden=true;
-  toast(`${reports.length} نماد تحلیل شد. هیچ معامله واقعی اجرا نشده است.`)
- }catch(e){toast(e.message)}finally{$("run").disabled=false;$("progress").textContent=""}
+  if(reports.length)toast(`${reports.length} نماد تحلیل شد.`);
+ }catch(e){errors.push(e.message)}finally{
+  $("analysis-errors").textContent=errors.join(" | ");
+  $("analysis-errors").hidden=!errors.length;
+  $("run").disabled=false;$("progress").textContent="";
+ }
 }
-async function paperTrade(symbol,side){
- const quantity=Number($("paper-qty").value),mode=$("mode").value;
+async function paperTrade(symbol,side,mode){
+ const quantity=Number($("paper-qty").value);
  if(!Number.isInteger(quantity)||quantity<=0){toast("تعداد صحیح و مثبت وارد کنید.");return}
  if(!confirm(`فقط ثبت آزمایشی ${side} برای ${symbol}، تعداد ${quantity}؟ هیچ سفارشی ارسال نمی‌شود.`))return;
  try{await api("/api/paper/trades",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol,side,quantity,mode})});toast("معامله فرضی ثبت شد.");await loadPaper()}catch(e){toast(e.message)}
@@ -82,7 +98,10 @@ async function loadPaper(){
  try{const response=await api("/api/paper/trades");$("paper-table").innerHTML=response.trades.length?`<table class="paper-table"><thead><tr><th>زمان ثبت (UTC)</th><th>نماد</th><th>نوع</th><th>تعداد</th><th>قیمت مرجع</th><th>داده</th></tr></thead><tbody>${response.trades.map(x=>`<tr><td dir="ltr">${escapeHTML(x.created_at_utc.slice(0,19))}</td><td dir="ltr">${escapeHTML(x.symbol)}</td><td>${escapeHTML(x.side)}</td><td>${escapeHTML(x.quantity)}</td><td>${currency(x.fill_price_reference)}</td><td>${escapeHTML(x.mode)}</td></tr>`).join("")}</tbody></table>`:"<div class='empty'>هنوز معامله آزمایشی ثبت نشده است.</div>"}catch(e){toast(e.message)}
 }
 async function importFile(){const file=$("csv-file").files[0];if(!file){toast("یک فایل CSV انتخاب کنید.");return}
- try{let csv_text=await file.text();let payload={symbol:$("import-symbol").value,csv_text,source_name:$("source-name").value};const result=await api("/api/import/csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});$("mode").value="imported";toast(`فایل ${result.symbol} با ${result.rows} کندل وارد شد. اعتبار منبع تأیید نشده است.`)}catch(e){toast(e.message)}
+ try{let csv_text=await file.text();let payload={symbol:$("import-symbol").value,csv_text,source_name:$("source-name").value};const result=await api("/api/import/csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});$("mode").value="imported";$("analysis-symbol").value=result.symbol;updateRunLabel();toast(`فایل ${result.symbol} با ${result.rows} کندل وارد شد. اعتبار منبع تأیید نشده است.`);await loadSymbols("imported")}catch(e){toast(e.message)}
 }
+function updateRunLabel(){$("run").textContent=$("analysis-symbol").value.trim()?"⟳ اجرای تحلیل نماد":"⟳ اجرای تحلیل همه نمادها"}
+$("analysis-symbol").addEventListener("input",updateRunLabel);
+$("mode").addEventListener("change",()=>loadSymbols($("mode").value).catch(e=>toast(e.message)));
 $("run").addEventListener("click",run);$("reload-paper").addEventListener("click",loadPaper);$("import-btn").addEventListener("click",importFile);
 loadPaper();run();

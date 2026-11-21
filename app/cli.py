@@ -8,7 +8,7 @@ from .engine import Orchestrator
 def main():
     parser=argparse.ArgumentParser(description='Financial multi-agent research — no live quotes or real orders')
     parser.add_argument('--symbol',default='NVDA')
-    parser.add_argument('--mode',choices=['demo','imported'],default='demo')
+    parser.add_argument('--mode',choices=['demo','imported','provider'],default='demo')
     parser.add_argument('--capital',type=float,default=5000)
     parser.add_argument('--max-loss',type=float,default=200)
     parser.add_argument('--llm',action='store_true',help='Optional LLM critique requires OPENAI_API_KEY and OPENAI_MODEL')

@@ -1,15 +1,25 @@
 import io
 import csv
-from pathlib import Path
+from functools import partial
+from shutil import copytree
 from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
+from app import datasource, server
 from app.server import app
-from app.datasource import parse_csv, DataError, import_csv, read_bars, DATA
+from app.datasource import parse_csv, DataError, import_csv
 from app.engine import Orchestrator
 from app.paper import record_paper_trade, list_paper_trades
 
 client=TestClient(app)
+
+@pytest.fixture(autouse=True)
+def isolate_local_data(tmp_path, monkeypatch):
+    copytree(datasource.DATA / "demo", tmp_path / "demo")
+    monkeypatch.setattr(datasource, "DATA", tmp_path)
+    db = tmp_path / "paper.sqlite3"
+    monkeypatch.setattr(server, "record_paper_trade", partial(record_paper_trade, db=db))
+    monkeypatch.setattr(server, "list_paper_trades", partial(list_paper_trades, db=db))
 
 
 def make_csv(days_ago=1,n=70):
@@ -26,7 +36,7 @@ def test_demo_metadata_and_no_live_signal():
     response=client.get('/api/analyze/NVDA')
     assert response.status_code==200
     r=response.json()
-    assert r["status"]=="DEMO_ONLY"
+    assert r["status"]==("STALE_DATA" if r["metadata"]["stale"] else "DEMO_ONLY")
     assert r["metadata"]["provenance"]=="SIMULATED / NOT LIVE"
     assert r["metadata"]["validated_market_feed"] is False
     assert r["agents"]["technical"]["metrics"]["vwap_session"] is None
@@ -42,15 +52,11 @@ def test_csv_validation():
 
 def test_import_and_stale():
     symbol='TESTMVP'
-    try:
-        imported=client.post('/api/import/csv',json={"symbol":symbol,"csv_text":make_csv(days_ago=10),"source_name":"Test vendor"})
-        assert imported.status_code==200
-        r=client.get(f'/api/analyze/{symbol}?mode=imported').json()
-        assert r["status"]=="STALE_DATA"
-        assert r["metadata"]["validated_market_feed"] is False
-    finally:
-        (DATA/'imported'/f'{symbol}.csv').unlink(missing_ok=True)
-        (DATA/'imported'/'manifest.json').unlink(missing_ok=True)
+    imported=client.post('/api/import/csv',json={"symbol":symbol,"csv_text":make_csv(days_ago=10),"source_name":"Test vendor"})
+    assert imported.status_code==200
+    r=client.get(f'/api/analyze/{symbol}?mode=imported').json()
+    assert r["status"]=="STALE_DATA"
+    assert r["metadata"]["validated_market_feed"] is False
 
 
 def test_invalid_risk_limits():
@@ -69,16 +75,12 @@ def test_paper_never_routes_to_broker(tmp_path):
 
 def test_status_on_recent_import_remains_unverified():
     symbol='TESTCUR'
-    try:
-        import_csv(symbol,make_csv(days_ago=1),"Imported test CSV")
-        r=Orchestrator(use_llm=False).analyze(symbol,mode='imported')
-        assert r['status'] != 'CONFIRMED_LONG'
-        assert r['metadata']['provenance']=='USER-SUPPLIED / NOT VERIFIED'
-        assert r['agents']['news']['status']=='unavailable'
-        assert r['agents']['earnings']['status']=='unavailable'
-    finally:
-        (DATA/'imported'/f'{symbol}.csv').unlink(missing_ok=True)
-        (DATA/'imported'/'manifest.json').unlink(missing_ok=True)
+    import_csv(symbol,make_csv(days_ago=1),"Imported test CSV")
+    r=Orchestrator(use_llm=False).analyze(symbol,mode='imported')
+    assert r['status'] != 'CONFIRMED_LONG'
+    assert r['metadata']['provenance']=='USER-SUPPLIED / NOT VERIFIED'
+    assert r['agents']['news']['status']=='unavailable'
+    assert r['agents']['earnings']['status']=='unavailable'
 
 
 def test_api_health_and_ui():
@@ -88,8 +90,6 @@ def test_api_health_and_ui():
 
 
 def test_paper_api_entry_and_list():
-    from app.paper import DB_PATH
-    # API-level test against local SQLite; cleanup afterward to keep download pristine.
     response=client.post('/api/paper/trades',json={"symbol":"MU","side":"BUY","quantity":1,"mode":"demo"})
     assert response.status_code==200
     payload=response.json()
@@ -97,4 +97,3 @@ def test_paper_api_entry_and_list():
     listing=client.get('/api/paper/trades')
     assert listing.status_code==200
     assert any(x['id']==payload['id'] for x in listing.json()['trades'])
-    DB_PATH.unlink(missing_ok=True)

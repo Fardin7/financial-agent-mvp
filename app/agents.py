@@ -44,7 +44,7 @@ class TechnicalAgent:
         check(rv>=1.2,15,"completed_daily_rvol_at_least_1.2")
         check(c>m["resistance_prev20"],15,"close_above_prior_20day_high")
         status = "bullish_setup" if score >= 75 else ("watch" if score>=45 else "weak")
-        reasons = [f"Deterministic technical checklist: {score}/100.","VWAP and intraday-adjusted RVOL are unavailable from daily bars.","Prior 20-session support/resistance are mechanical ranges, not confirmed intraday levels."]
+        reasons = [f"Deterministic technical checklist: {score}/100.","The technical checklist uses daily bars.","Prior 20-session support/resistance are mechanical ranges, not confirmed intraday levels."]
         return AgentResult(self.name,status,score,reasons,m,evidence)
 
 

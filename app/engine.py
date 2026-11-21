@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from time import perf_counter
 from .datasource import read_bars, normalize_symbol
 from .agents import TechnicalAgent, NewsAgent, EarningsAgent, RiskAgent, SynthesisAgent
+from .marketdata import configured_provider, provider_analysis
 
 
 class Orchestrator:
@@ -16,7 +17,11 @@ class Orchestrator:
         symbol=normalize_symbol(symbol)
         if not (0 < capital_usd <= 1_000_000 and 0 < max_loss_usd <= capital_usd):
             raise ValueError("Set capital > 0 and max_loss > 0 and <= capital; capital <=1,000,000")
-        bars,metadata=read_bars(symbol,mode)
+        intraday = {}
+        if mode == "provider":
+            bars, metadata, intraday = provider_analysis(configured_provider(), symbol)
+        else:
+            bars, metadata = read_bars(symbol, mode)
         agents={}
         trace=[]
         workers=[TechnicalAgent(),NewsAgent(),EarningsAgent()]
@@ -28,6 +33,7 @@ class Orchestrator:
                 result=future.result().to_dict()
                 agents[name]=result
                 trace.append({"agent":name,"status":result["status"],"completion_ms_since_start":round((perf_counter()-start)*1000,1)})
+        agents["technical"]["metrics"].update(intraday)
         risk=RiskAgent().run(TechnicalAgent().run(symbol,mode,bars),capital_usd,max_loss_usd).to_dict()
         agents["risk"]=risk
         trace.append({"agent":"risk","status":risk["status"]})
@@ -47,15 +53,24 @@ class Orchestrator:
             status="DEMO_ONLY"
         elif tech["status"]=="weak" or risk["status"] != "ok":
             status="AVOID"
+        elif mode == "provider":
+            status = "PROVIDER_RESEARCH"
         else:
-            # Never CONFIRMED_LONG on unverified user CSV and no validated live provider.
             status="WATCH_UNVERIFIED"
-        warnings=["Research/paper simulator only. NO BROKER ORDERS, NO LIVE VERIFIED FEED.",
+        warnings=["Research/paper simulator only. No broker orders.",
                   "Prices are from the last completed candle, not real-time executable quotes.",
-                  "Session VWAP and time-adjusted intraday RVOL unavailable without intraday data.",
                   "News/earnings input is simulated or manually supplied and not independently authenticated."]
+        for key in ("vwap_reason", "rvol_reason"):
+            if tech["metrics"][key]:
+                warnings.append(tech["metrics"][key])
         if metadata["stale"]:
-            warnings.append("STALE: last candle is >4 calendar days old; do not act on this analysis.")
+            warnings.append("STALE: expected provider daily session is missing." if mode == "provider"
+                            else "STALE: last candle is >4 calendar days old; do not act on this analysis.")
+        if metadata.get("intraday_stale"):
+            warnings.append("STALE INTRADAY: the newest expected completed minute is missing.")
+        if mode == "provider":
+            warnings.append(f"Alpaca {metadata['feed'].upper()} historical bars use a "
+                            f"{metadata['publication_lag_minutes']}-minute cutoff. Coverage depends on the feed.")
         if mode=="demo":
             warnings.insert(0,"SIMULATED DATA: every displayed demo value and headline is fictional.")
         report={

@@ -26,6 +26,19 @@ def normalize_symbol(symbol: str) -> str:
     return symbol
 
 
+def parse_ohlcv(row: dict) -> dict[str, float]:
+    keys = ("open", "high", "low", "close", "volume")
+    if any(isinstance(row[key], bool) for key in keys):
+        raise ValueError("invalid OHLCV value")
+    numbers = {key: float(row[key]) for key in keys}
+    if not all(math.isfinite(value) for value in numbers.values()):
+        raise ValueError("non-finite numeric value")
+    o, h, l, c, v = (numbers[key] for key in keys)
+    if not (0 < l <= min(o, c) <= max(o, c) <= h and v >= 0):
+        raise ValueError("invalid OHLCV values")
+    return numbers
+
+
 def parse_csv(content: str) -> list[dict]:
     if len(content.encode("utf-8")) > 2_000_000:
         raise DataError("CSV exceeds 2 MB limit")
@@ -46,16 +59,11 @@ def parse_csv(content: str) -> list[dict]:
             if previous is not None and date <= previous:
                 raise ValueError("timestamps must be strictly increasing")
             previous = date
-            numbers = {k: float(row[k]) for k in ("open", "high", "low", "close", "volume")}
-            if not all(math.isfinite(v) for v in numbers.values()):
-                raise ValueError("non-finite numeric value")
-            o,h,l,c,v = (numbers[k] for k in ("open", "high", "low", "close", "volume"))
-            if not (0 < l <= min(o, c) <= max(o, c) <= h and v >= 0):
-                raise ValueError("invalid OHLCV values")
+            numbers = parse_ohlcv(row)
             bars.append({"timestamp": date.isoformat(), **numbers})
             if len(bars) > 5000:
                 raise ValueError("max 5000 candles")
-        except (TypeError, KeyError, ValueError, OverflowError) as e:
+        except (AttributeError, TypeError, KeyError, ValueError, OverflowError) as e:
             raise DataError(f"Invalid candle on row {len(bars)+2}: {e}") from e
     if not bars:
         raise DataError("CSV has no candles")
@@ -94,6 +102,8 @@ def read_bars(symbol: str, mode: str = "demo") -> tuple[list[dict], dict]:
 
 def read_context(symbol: str, mode: str, basename: str) -> dict | list | None:
     symbol = normalize_symbol(symbol)
+    if mode == "provider":
+        return None
     if basename not in {"news", "fundamentals"} or mode not in {"demo", "imported"}:
         raise DataError("Unknown context source")
     path = DATA / mode / f"{basename}.json"
@@ -127,6 +137,9 @@ def import_csv(symbol: str, csv_text: str, source_name: str, source_url: str | N
 
 
 def list_symbols(mode: str) -> list[str]:
+    if mode == "provider":
+        # Suggested starting symbols. Provider analysis also accepts a user-entered symbol.
+        return list_symbols("demo")
     if mode not in {"demo", "imported"}:
         raise DataError("Unknown mode")
     return sorted(f.stem for f in (DATA / mode).glob("*.csv") if SYMBOL_RE.fullmatch(f.stem))

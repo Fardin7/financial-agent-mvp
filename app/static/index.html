@@ -24,7 +24,11 @@
         <div class="section-title"><div><span class="eyebrow">01 / CONTROL CENTER</span><h2>تنظیمات تحلیل</h2></div><span class="subtle">Europe/Berlin</span></div>
         <div class="form-grid">
           <label>نوع داده
-            <select id="mode"><option value="demo">آزمایشی — SIMULATED</option><option value="imported">CSV واردشده — تأییدنشده</option></select>
+            <select id="mode"><option value="demo">آزمایشی — SIMULATED</option><option value="imported">CSV واردشده — تأییدنشده</option><option value="provider">داده تاریخی ارائه‌دهنده — Alpaca</option></select>
+          </label>
+          <label>نماد برای تحلیل
+            <input id="analysis-symbol" list="symbol-options" maxlength="10" dir="ltr" placeholder="خالی = همه نمادهای فهرست"/>
+            <datalist id="symbol-options"></datalist>
           </label>
           <label>سرمایه فرضی (دلار)
             <input id="capital" type="number" min="1" max="1000000" value="5000"/>
@@ -35,6 +39,7 @@
           <label class="checkline"><input type="checkbox" id="llm"/><span>نقد اختیاری با مدل زبانی (نیازمند کلید API)</span></label>
         </div>
         <div class="actions"><button id="run" class="primary">⟳ اجرای تحلیل همه نمادها</button><span id="progress" aria-live="polite"></span></div>
+        <p id="analysis-errors" role="alert" hidden></p>
         <details class="importbox"><summary>افزودن داده واقعی از فایل CSV (بدون اتصال زنده)</summary>
           <p>ستون‌های الزامی: <code dir="ltr">timestamp,open,high,low,close,volume</code> — تاریخ باید ISO 8601 با منطقه زمانی باشد؛ کندل‌ها باید به ترتیب زمانی و کامل باشند.</p>
           <div class="form-grid">

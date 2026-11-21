@@ -1,7 +1,4 @@
-"""Pure, deterministic technical indicators. Uses completed daily candles only.
-
-VWAP and intraday time-adjusted RVOL are intentionally not estimated from daily OHLCV.
-"""
+"""Deterministic daily and intraday technical indicators."""
 from __future__ import annotations
 from math import fsum
 
@@ -93,9 +90,39 @@ def technical_metrics(bars: list[dict]) -> dict:
         "support_prev20": min(low[-21:-1]) if len(low) >= 21 else None,
         "resistance_prev20": max(high[-21:-1]) if len(high) >= 21 else None,
         "vwap_session": None,
+        "vwap_status": "unavailable",
         "time_adjusted_rvol": None,
+        "rvol_status": "unavailable",
         "vwap_reason": "True regular-session VWAP requires intraday volume/price bars or trades; daily OHLCV cannot determine it.",
         "rvol_reason": "Only completed-session daily RVOL is computed; time-adjusted intraday RVOL requires intraday data.",
         "bars": len(bars),
     }
+    return result
+
+
+def intraday_metrics(current, historical, unavailable_reason=None, *, required_sessions=20) -> dict:
+    """Calculate from completed minute bars aligned to the same elapsed session time."""
+    result = {
+        "vwap_session": None, "vwap_status": "unavailable",
+        "time_adjusted_rvol": None, "rvol_status": "unavailable",
+        "intraday_rvol_history_sessions": len(historical),
+    }
+    if not current:
+        reason = unavailable_reason or "Missing minute bars in the expected regular-session interval."
+        return {**result, "vwap_reason": reason, "rvol_reason": reason}
+    total = fsum(bar.values["volume"] for bar in current)
+    traded = [bar for bar in current if bar.values["volume"] > 0]
+    if total > 0 and all(bar.vwap is not None for bar in traded):
+        result.update(vwap_session=fsum(bar.vwap * (bar.values["volume"] / total) for bar in traded),
+                      vwap_status="available", vwap_reason=None)
+    else:
+        result["vwap_reason"] = "Provider minute VWAP or positive volume is unavailable."
+    if len(historical) < required_sessions:
+        result["rvol_reason"] = f"Need {required_sessions} complete historical intervals of the same elapsed length."
+        return result
+    average = fsum(fsum(bar.values["volume"] for bar in session) / len(historical) for session in historical)
+    if average > 0:
+        result.update(time_adjusted_rvol=total / average, rvol_status="available", rvol_reason=None)
+    else:
+        result["rvol_reason"] = "The historical equivalent-interval volume average is zero."
     return result

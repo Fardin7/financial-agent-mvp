@@ -10,7 +10,7 @@ from .engine import Orchestrator
 from .paper import record_paper_trade, list_paper_trades
 
 ROOT=Path(__file__).resolve().parents[1]
-app=FastAPI(title="Financial Agent Research MVP",version="0.1.0",description="Research & paper trading ONLY. No live feeds or broker order execution.")
+app=FastAPI(title="Financial Agent Research MVP",version="0.1.0",description="Research and paper trading. Historical provider data with no broker order execution.")
 app.mount("/static",StaticFiles(directory=str(ROOT/"app"/"static")),name="static")
 
 
