@@ -1,0 +1,181 @@
+{
+  "symbol": "MU",
+  "status": "DEMO_ONLY",
+  "score": 82,
+  "generated_at_berlin": "2026-11-21T13:29:12.376965+01:00",
+  "metadata": {
+    "symbol": "MU",
+    "mode": "demo",
+    "provenance": "SIMULATED / NOT LIVE",
+    "as_of_utc": "2026-11-20T21:00:00+00:00",
+    "as_of_berlin": "2026-11-20T22:00:00+01:00",
+    "stale": false,
+    "source_name": "SYNTHETIC GENERATED DATA - NOT LIVE",
+    "source_url": null,
+    "validated_market_feed": false,
+    "granularity": "completed daily candles (1d)"
+  },
+  "warnings": [
+    "SIMULATED DATA: every displayed demo value and headline is fictional.",
+    "Research/paper simulator only. NO BROKER ORDERS, NO LIVE VERIFIED FEED.",
+    "Prices are from the last completed candle, not real-time executable quotes.",
+    "Session VWAP and time-adjusted intraday RVOL unavailable without intraday data.",
+    "News/earnings input is simulated or manually supplied and not independently authenticated."
+  ],
+  "technical": {
+    "agent": "technical",
+    "status": "watch",
+    "score": 70,
+    "reasons": [
+      "Deterministic technical checklist: 70/100.",
+      "VWAP and intraday-adjusted RVOL are unavailable from daily bars.",
+      "Prior 20-session support/resistance are mechanical ranges, not confirmed intraday levels."
+    ],
+    "metrics": {
+      "close": 343.8591,
+      "ema9": 338.2676852975189,
+      "ema20": 329.3460896162431,
+      "ema50": 318.4944966086777,
+      "ema200": 290.12398976737626,
+      "rsi14": 71.28175140513565,
+      "macd": {
+        "macd": 9.260674831278777,
+        "signal": 7.348649281571975,
+        "histogram": 1.9120255497068026
+      },
+      "atr14": 9.8019820366706,
+      "daily_rvol20": 1.7311864425131787,
+      "support_prev20": 304.5604,
+      "resistance_prev20": 352.5668,
+      "vwap_session": null,
+      "time_adjusted_rvol": null,
+      "vwap_reason": "True regular-session VWAP requires intraday volume/price bars or trades; daily OHLCV cannot determine it.",
+      "rvol_reason": "Only completed-session daily RVOL is computed; time-adjusted intraday RVOL requires intraday data.",
+      "bars": 255
+    },
+    "evidence": [
+      {
+        "metric": "close_above_ema20",
+        "passed": true,
+        "points": 25
+      },
+      {
+        "metric": "ema20_above_ema50",
+        "passed": true,
+        "points": 15
+      },
+      {
+        "metric": "rsi_50_to_70",
+        "passed": false,
+        "points": 0
+      },
+      {
+        "metric": "macd_hist_positive",
+        "passed": true,
+        "points": 15
+      },
+      {
+        "metric": "completed_daily_rvol_at_least_1.2",
+        "passed": true,
+        "points": 15
+      },
+      {
+        "metric": "close_above_prior_20day_high",
+        "passed": false,
+        "points": 0
+      }
+    ]
+  },
+  "news": {
+    "agent": "news",
+    "status": "illustrative",
+    "score": 1,
+    "reasons": [
+      "News impact labels are illustrative/manual, not verified LLM sentiment.",
+      "Check source links and publication timestamps before any decision."
+    ],
+    "metrics": {
+      "articles": 1,
+      "net_impact_label_score": 1
+    },
+    "evidence": [
+      {
+        "title": "SIMULATED: MU fictional demand update (NOT A REAL NEWS STORY)",
+        "published_at": "2026-11-19T14:00:00+00:00",
+        "source_url": null,
+        "impact": "positive",
+        "provenance": "SIMULATED"
+      }
+    ]
+  },
+  "earnings": {
+    "agent": "earnings",
+    "status": "illustrative",
+    "score": 3,
+    "reasons": [
+      "Earnings labels are input data, not an independent forecast of the next report."
+    ],
+    "metrics": {
+      "revenue_growth_yoy_pct": 21,
+      "eps_surprise_pct": 5,
+      "guidance": "up",
+      "period": "SIMULATED Q3 2026",
+      "source_url": null
+    },
+    "evidence": [
+      {
+        "period": "SIMULATED Q3 2026",
+        "source_url": null,
+        "provenance": "SIMULATED"
+      }
+    ]
+  },
+  "risk": {
+    "agent": "risk",
+    "status": "ok",
+    "score": null,
+    "reasons": [
+      "Indicative entry uses last completed close; not an executable quote.",
+      "Stop is illustrative (min of 1.5×ATR below close or support−0.2×ATR).",
+      "Target is a mechanical 2R scenario, not resistance or a forecast.",
+      "Slippage, gaps and fees can exceed modeled loss."
+    ],
+    "metrics": {
+      "capital_usd": 5000,
+      "risk_budget_usd": 200,
+      "reference_entry": 343.8591,
+      "indicative_stop": 302.6,
+      "illustrative_target_2r": 426.3773,
+      "risk_per_share": 41.2591,
+      "max_whole_shares": 4,
+      "modeled_loss_usd": 165.04,
+      "reward_risk": 2
+    },
+    "evidence": []
+  },
+  "trace": [
+    {
+      "agent": "technical",
+      "status": "watch",
+      "completion_ms_since_start": 1.0
+    },
+    {
+      "agent": "news",
+      "status": "illustrative",
+      "completion_ms_since_start": 1.3
+    },
+    {
+      "agent": "earnings",
+      "status": "illustrative",
+      "completion_ms_since_start": 2.7
+    },
+    {
+      "agent": "risk",
+      "status": "ok"
+    },
+    {
+      "agent": "synthesis",
+      "status": "disabled"
+    }
+  ]
+}

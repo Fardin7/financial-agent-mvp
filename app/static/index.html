@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>FinAgents — آزمایشگاه تحلیل مالی چندعاملی</title>
+  <link href="/static/style.css" rel="stylesheet"/>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <header class="topbar">
+      <div class="brand"><span class="logo">✦</span><span dir="ltr">FinAgents <small>LAB / v0.1</small></span></div>
+      <span class="status-pill"><span class="status-dot"></span> Research only · بدون معامله واقعی</span>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">MULTI-AGENT RESEARCH WORKSPACE</div>
+        <h1>تحلیل هوشمند بازار،<br><em>با شواهد قابل بررسی.</em></h1>
+        <p>چند تحلیلگر تخصصی، یک هماهنگ‌کننده مرکزی و موتور مدیریت ریسک. این نسخه برای تحقیق و معاملات آزمایشی طراحی شده است.</p>
+        <div class="warning-banner"><strong>⚠ محیط آزمایشی</strong> — حالت پیش‌فرض از قیمت‌ها و خبرهای کاملاً ساختگی استفاده می‌کند. هیچ داده زنده یا سفارش واقعی در این برنامه وجود ندارد.</div>
+      </section>
+      <section class="panel controls">
+        <div class="section-title"><div><span class="eyebrow">01 / CONTROL CENTER</span><h2>تنظیمات تحلیل</h2></div><span class="subtle">Europe/Berlin</span></div>
+        <div class="form-grid">
+          <label>نوع داده
+            <select id="mode"><option value="demo">آزمایشی — SIMULATED</option><option value="imported">CSV واردشده — تأییدنشده</option></select>
+          </label>
+          <label>سرمایه فرضی (دلار)
+            <input id="capital" type="number" min="1" max="1000000" value="5000"/>
+          </label>
+          <label>سقف زیان فرضی (دلار)
+            <input id="loss" type="number" min="1" max="1000000" value="200"/>
+          </label>
+          <label class="checkline"><input type="checkbox" id="llm"/><span>نقد اختیاری با مدل زبانی (نیازمند کلید API)</span></label>
+        </div>
+        <div class="actions"><button id="run" class="primary">⟳ اجرای تحلیل همه نمادها</button><span id="progress" aria-live="polite"></span></div>
+        <details class="importbox"><summary>افزودن داده واقعی از فایل CSV (بدون اتصال زنده)</summary>
+          <p>ستون‌های الزامی: <code dir="ltr">timestamp,open,high,low,close,volume</code> — تاریخ باید ISO 8601 با منطقه زمانی باشد؛ کندل‌ها باید به ترتیب زمانی و کامل باشند.</p>
+          <div class="form-grid">
+            <label>نماد<input id="import-symbol" value="NVDA" maxlength="10" dir="ltr"/></label>
+            <label>نام منبع فایل<input id="source-name" placeholder="مثلاً خروجی ارائه‌دهنده داده"/></label>
+            <label>فایل CSV<input type="file" accept=".csv,text/csv" id="csv-file"/></label>
+          </div>
+          <button id="import-btn" class="secondary">وارد کردن فایل</button>
+          <p class="subtle">اطلاعات واردشده به‌عنوان «تأییدنشده» نمایش داده می‌شوند. سیستم صحت منبع را تأیید نمی‌کند.</p>
+        </details>
+      </section>
+      <section id="results-section" class="results">
+        <div class="section-title"><div><span class="eyebrow">02 / SCREENING</span><h2>رتبه‌بندی نمادها</h2></div><span id="run-time" class="subtle"></span></div>
+        <div id="results" class="card-grid"><div class="empty">برای شروع، «اجرای تحلیل» را انتخاب کنید.</div></div>
+      </section>
+      <section id="details" class="panel detail-panel" hidden></section>
+      <section class="panel">
+        <div class="section-title"><div><span class="eyebrow">03 / PAPER LAB</span><h2>دفتر معاملات آزمایشی</h2></div><button id="reload-paper" class="ghost">بروزرسانی دفتر</button></div>
+        <p class="subtle">معاملات این بخش فقط در یک دیتابیس محلی ثبت می‌شوند. قیمت مرجع آخرین کندل است، نه قیمت قابل اجرا در بازار.</p>
+        <div id="paper-table" class="scroll-area"><div class="empty">هنوز معامله آزمایشی ثبت نشده است.</div></div>
+      </section>
+    </main>
+    <footer><span dir="ltr">FinAgents MVP · Research & Paper Trading Only</span><span>هیچ توصیه قطعی، داده زنده تأییدشده یا اجرای سفارش وجود ندارد.</span></footer>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

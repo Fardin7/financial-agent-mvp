@@ -1,0 +1,30 @@
+{
+  "NVDA": {
+    "period": "SIMULATED Q3 2026",
+    "revenue_growth_yoy_pct": 21,
+    "eps_surprise_pct": 5,
+    "guidance": "up",
+    "source_url": null
+  },
+  "MU": {
+    "period": "SIMULATED Q3 2026",
+    "revenue_growth_yoy_pct": 21,
+    "eps_surprise_pct": 5,
+    "guidance": "up",
+    "source_url": null
+  },
+  "COHR": {
+    "period": "SIMULATED Q3 2026",
+    "revenue_growth_yoy_pct": 21,
+    "eps_surprise_pct": 5,
+    "guidance": "up",
+    "source_url": null
+  },
+  "PANW": {
+    "period": "SIMULATED Q3 2026",
+    "revenue_growth_yoy_pct": -2,
+    "eps_surprise_pct": -1,
+    "guidance": "flat",
+    "source_url": null
+  }
+}
