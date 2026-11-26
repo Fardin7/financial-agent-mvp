@@ -1,6 +1,6 @@
 # Development roadmap
 
-Phase 1 establishes the [current architecture](current-architecture.md) and the [target architecture](target-architecture.md). The remaining phases are planned. Each phase starts after its dedicated implementation prompt and ends with its own validation and documentation update.
+Phase 1 records the [architecture baseline](current-architecture.md) and the [target architecture](target-architecture.md). Phase 2 provides [market data](market-data.md). Phase 3 provides [company research](company-research.md). Phases 4–6 are planned.
 
 | Phase | Deliverable | Dependencies and validation |
 |---|---|---|

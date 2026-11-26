@@ -58,8 +58,11 @@ class Orchestrator:
         else:
             status="WATCH_UNVERIFIED"
         warnings=["Research/paper simulator only. No broker orders.",
-                  "Prices are from the last completed candle, not real-time executable quotes.",
-                  "News/earnings input is simulated or manually supplied and not independently authenticated."]
+                  "Prices are from the last completed candle, not real-time executable quotes."]
+        if mode == "provider":
+            warnings.append("Company research is retrieved at analysis time. Coverage and availability are reported per source.")
+        else:
+            warnings.append("News/earnings input is simulated or manually supplied and not independently authenticated.")
         for key in ("vwap_reason", "rvol_reason"):
             if tech["metrics"][key]:
                 warnings.append(tech["metrics"][key])

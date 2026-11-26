@@ -1,13 +1,15 @@
 """Local research-only API. No broker API, no order execution endpoint."""
 from __future__ import annotations
 from pathlib import Path
+from datetime import date
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from .datasource import DataError, import_csv, list_symbols
+from .datasource import DataError, import_csv, list_symbols, normalize_symbol
 from .engine import Orchestrator
 from .paper import record_paper_trade, list_paper_trades
+from .intelligence import earnings_report, news_report
 
 ROOT=Path(__file__).resolve().parents[1]
 app=FastAPI(title="Financial Agent Research MVP",version="0.1.0",description="Research and paper trading. Historical provider data with no broker order execution.")
@@ -60,6 +62,16 @@ def import_data(data:CSVPayload):
         return import_csv(data.symbol,data.csv_text,data.source_name,data.source_url)
     except (DataError, ValueError) as e:
         raise HTTPException(status_code=400,detail=str(e))
+
+
+@app.get("/api/research/{symbol}")
+def research(symbol: str, start: date | None = None, end: date | None = None):
+    """Company research alone. Optional inclusive UTC dates apply to news."""
+    try:
+        ticker = normalize_symbol(symbol)
+        return {"symbol": ticker, "news": news_report(ticker, start, end), "earnings": earnings_report(ticker)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/paper/trades")

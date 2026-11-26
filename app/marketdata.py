@@ -12,6 +12,7 @@ from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
+from . import alpaca_credentials
 from .datasource import DataError, normalize_symbol, parse_ohlcv
 from .indicators import intraday_metrics
 
@@ -144,8 +145,7 @@ class AlpacaProvider:
 
 def configured_provider() -> MarketDataProvider:
     return AlpacaProvider(
-        os.getenv("APCA_API_KEY_ID", "").strip(),
-        os.getenv("APCA_API_SECRET_KEY", "").strip(),
+        *alpaca_credentials(),
         os.getenv("FINAGENTS_ALPACA_FEED", "sip").strip().lower(),
     )
 

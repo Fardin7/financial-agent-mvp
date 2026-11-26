@@ -18,6 +18,8 @@ def main():
     summary['metrics']=report['agents']['technical']['metrics']
     summary['risk']=report['agents']['risk']['metrics']
     summary['trace']=report['trace']
+    if opts.mode == 'provider':
+        summary.update(news=report['agents']['news'], earnings=report['agents']['earnings'])
     print(json.dumps(summary,ensure_ascii=False,indent=2))
 
 if __name__=='__main__': main()

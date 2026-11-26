@@ -23,6 +23,50 @@ function renderCards(){
  }).join(""):"<div class='empty'>هیچ نتیجه‌ای برای نمایش وجود ندارد.</div>";
  document.querySelectorAll(".stock-card").forEach(el=>el.addEventListener("click",()=>selectReport(el.dataset.symbol)));
 }
+function sourceLink(url,label){
+ try{
+  const target=new URL(url);
+  if(["https:","http:"].includes(target.protocol)){
+   return `<a href="${escapeHTML(target.href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)}</a>`;
+  }
+ }catch{}
+ return escapeHTML(label);
+}
+function researchSection(title,agent,rows){
+ const sources=agent.metrics.sources||[];
+ const details=[...sources.map(s=>`${s.provider} · ${s.status} · ${s.checked_at}`),...agent.reasons];
+ return `<div class="subpanel"><h3>${title}</h3><p>${escapeHTML(agent.status)} · ${escapeHTML(agent.metrics.assessment||"ارزیابی محلی")}</p>
+ ${rows.join("")}<ul class="muted-list">${details.map(note=>`<li>${escapeHTML(note)}</li>`).join("")}</ul></div>`;
+}
+function renderResearch(agents){
+ const news=agents.news.evidence.map(item=>`<p>${sourceLink(item.source_url,item.title)}<br>
+ <small>${escapeHTML(item.source_name||item.provenance)} · ${escapeHTML(item.published_at)} · ${escapeHTML(item.provenance)}</small></p>`);
+ const earnings=agents.earnings.evidence.map(item=>{
+  let title, lines=[];
+  if(item.kind==="filing"){
+   title=`${item.form} · ${item.accession}`;
+   lines=[`ثبت ${item.filing_date} · دوره ${item.report_date||"—"}`,item.published_at];
+   if(item.results_disclosure)lines.push("افشای نتایج مالی · Item 2.02");
+  }else if(item.kind==="earnings"){
+   title=`${item.fiscal_year||"—"} ${item.fiscal_period||"—"} · ${item.date} ${item.time||""} · ${item.date_status}`;
+   for(const [key,label] of [["eps","EPS"],["revenue","درآمد"]]){
+    lines.push(`${label} (${item.currency||"—"} · ${item[key+"_method"]||"—"}): واقعی ${num(item["actual_"+key])} · اجماع ${num(item["estimated_"+key])} · دوره قبل ${num(item["previous_"+key])} · اختلاف ٪ ${num(item[key+"_surprise_pct"])}`);
+   }
+   lines.push(item.assessment,item.conflicting?"داده‌های متعارض":null,item.stale?"نتیجه قدیمی":null);
+  }else if(item.kind==="guidance"){
+   title=`راهنمایی شرکت · ${item.date} · ${item.fiscal_year||"—"} ${item.fiscal_period||"—"}`;
+   lines=[`EPS: ${num(item.min_eps_guidance)} – ${num(item.max_eps_guidance)} · درآمد: ${num(item.min_revenue_guidance)} – ${num(item.max_revenue_guidance)} · ${item.currency||"—"}`,item.release_type];
+  }else{
+   const m=agents.earnings.metrics;
+   title=item.period||"داده مالی";
+   lines=[`رشد درآمد ٪ ${num(m.revenue_growth_yoy_pct)} · اختلاف EPS ٪ ${num(m.eps_surprise_pct)} · راهنمایی ${m.guidance||"—"}`];
+  }
+  return `<details><summary>${escapeHTML(title)}</summary><p>${lines.filter(Boolean).map(escapeHTML).join("<br>")}<br>
+  ${sourceLink(item.source_url,item.source_name||item.provenance)} · ${escapeHTML(item.provenance)}
+  ${item.last_updated?" · "+escapeHTML(item.last_updated):""}</p></details>`;
+ });
+ return researchSection("اخبار شرکت",agents.news,news)+researchSection("درآمد و گزارش‌های مالی",agents.earnings,earnings);
+}
 function selectReport(symbol){
  active=symbol;renderCards();const r=reports.find(x=>x.symbol===symbol);if(!r)return;
  let m=r.agents.technical.metrics,rm=r.agents.risk.metrics;
@@ -32,7 +76,6 @@ function selectReport(symbol){
   ["ATR 14",currency(m.atr14)],["Daily RVOL (کامل)",m.daily_rvol20==null?"—":`${num(m.daily_rvol20)}×`],
   ["حمایت مکانیکی ۲۰روزه",currency(m.support_prev20)],["مقاومت مکانیکی ۲۰روزه",currency(m.resistance_prev20)],
   ["Session VWAP",m.vwap_session==null?"ناموجود":currency(m.vwap_session)],["Time-adjusted RVOL",m.time_adjusted_rvol==null?"ناموجود":`${num(m.time_adjusted_rvol)}×`]];
- let news=r.agents.news.evidence||[],fund=r.agents.earnings.metrics;
  let html=`<div class="detail-head"><div><span class="eyebrow">AGENT ANALYSIS / ${escapeHTML(r.symbol)}</span><h2 dir="ltr" style="text-align:right">${escapeHTML(r.symbol)} <span class="tag ${tagClass(r.status)}">${escapeHTML(statusName[r.status]||r.status)}</span></h2></div><span class="subtle">${escapeHTML(r.metadata.provenance)}</span></div>
  <p class="subtle">تاریخ آخرین کندل (برلین): <b dir="ltr">${escapeHTML(r.metadata.as_of_berlin)}</b> · منبع: ${escapeHTML(r.metadata.source_name)}</p>
  ${r.metadata.mode==="provider"?`<p class="subtle">خوراک: ${escapeHTML(r.metadata.feed)} · تاریخ کندل روزانه: <b dir="ltr">${escapeHTML(r.metadata.daily_session_date)}</b> · جلسه درون‌روزی: <b dir="ltr">${escapeHTML(r.metadata.session_date)}</b> · آخرین داده درون‌روزی (UTC): <b dir="ltr">${escapeHTML(r.metadata.intraday_as_of_utc)}</b> · زمان دریافت (UTC): <b dir="ltr">${escapeHTML(r.metadata.retrieved_at_utc)}</b></p>`:""}
@@ -42,10 +85,7 @@ function selectReport(symbol){
  ${[["ورود مرجع",currency(rm.reference_entry)],["حد ضرر فرضی",currency(rm.indicative_stop)],["هدف مکانیکی ۲R",currency(rm.illustrative_target_2r)],["حداکثر تعداد سهم",num(rm.max_whole_shares,0)],["زیان مدل‌شده",currency(rm.modeled_loss_usd)],["بودجه ریسک",currency(rm.risk_budget_usd)]].map(x=>`<tr><td>${escapeHTML(x[0])}</td><td>${escapeHTML(x[1])}</td></tr>`).join("")}
  </table></div>
  <div class="subpanel"><h3>شاخص‌های تکنیکال</h3><table class="metrics">${metrics.map(x=>`<tr><td>${escapeHTML(x[0])}</td><td>${escapeHTML(x[1])}</td></tr>`).join("")}</table></div>
- <div class="subpanel"><h3>عامل اخبار و عامل مالی</h3>
- <p class="subtle">وضعیت اخبار: ${escapeHTML(r.agents.news.status)} · وضعیت مالی: ${escapeHTML(r.agents.earnings.status)}</p>
- <p class="subtle">${news.length?news.map(n=>escapeHTML(n.title)+" ["+escapeHTML(n.provenance)+"]").join(" · "):"هیچ خبر مستندی ارائه نشده است."}</p>
- <table class="metrics">${[["رشد سالانه درآمد",fund.revenue_growth_yoy_pct==null?"—":num(fund.revenue_growth_yoy_pct)+"%"],["سورپرایز EPS",fund.eps_surprise_pct==null?"—":num(fund.eps_surprise_pct)+"%"],["راهنمایی مدیریت",fund.guidance||"—"]].map(x=>`<tr><td>${escapeHTML(x[0])}</td><td>${escapeHTML(x[1])}</td></tr>`).join("")}</table></div>
+ ${renderResearch(r.agents)}
  </div><div class="subpanel" style="margin-top:18px"><h3>ردیابی اجرای عامل‌ها</h3><div class="trace">${r.trace.map(x=>`<span dir="ltr">${escapeHTML(x.agent)} · ${escapeHTML(x.status)}</span>`).join("")}</div>
  <ul class="muted-list">${r.warnings.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul>
  ${r.agents.synthesis.status==="completed"?`<h3>نقد اختیاری مدل زبانی</h3><p style="line-height:2">${escapeHTML(r.agents.synthesis.reasons.join("\n"))}</p>`:""}

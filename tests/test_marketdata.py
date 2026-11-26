@@ -24,6 +24,10 @@ def bar(stamp, volume=10, vwap=100):
 
 @pytest.fixture
 def feed(monkeypatch):
+    from app import research_sources
+    monkeypatch.setattr(research_sources, "request_json", lambda *args: {"news": []})
+    monkeypatch.delenv("SEC_USER_AGENT", raising=False)
+    monkeypatch.delenv("MASSIVE_API_KEY", raising=False)
     days = [NOW.date() - timedelta(days=n) for n in range(100, -1, -1)]
     days = [day for day in days if day.weekday() < 5]
     calendar = [{"date": day.isoformat(), "open": "09:30", "close": "16:00"} for day in days]
@@ -151,6 +155,15 @@ def test_unconfigured_provider_does_not_fall_back(monkeypatch):
     result = TestClient(app).get("/api/analyze/NVDA?mode=provider")
     assert result.status_code == 400
     assert "unconfigured" in result.json()["detail"]
+
+
+def test_provider_reads_credentials_added_after_startup(tmp_path, monkeypatch):
+    monkeypatch.setenv("APCA_API_KEY_ID", "")
+    monkeypatch.delenv("APCA_API_SECRET_KEY", raising=False)
+    with pytest.raises(DataError, match="unconfigured"):
+        marketdata.configured_provider()
+    (tmp_path / ".env").write_text("APCA_API_KEY_ID=test-key\nAPCA_API_SECRET_KEY=test-secret\n")
+    assert marketdata.configured_provider()._headers["APCA-API-KEY-ID"] == "test-key"
 
 
 def test_provider_http_failure_does_not_leak_response(monkeypatch, feed):
