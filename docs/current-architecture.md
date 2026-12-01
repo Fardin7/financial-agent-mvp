@@ -1,6 +1,6 @@
 # Architecture baseline at the end of Phase 1
 
-This document records the Phase 1 baseline. See [Phase 2 market data](market-data.md) for Provider mode and isolated API tests added afterward.
+This document records the historical Phase 1 baseline. For subsequent implemented changes, see [Phase 2 market data](market-data.md), [Phase 3 company research](company-research.md), and [Phase 4 AI research and current flow](ai-research.md). The one-call critique described below was replaced in Phase 4.
 
 FinAgents is a local FastAPI research application with a Persian dashboard and a Python CLI. It starts in Demo mode with simulated prices, news, and financial results. Imported files are user-supplied and unverified. The application records simulated trades locally and has no broker connection or real trade execution.
 

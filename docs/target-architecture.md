@@ -1,6 +1,6 @@
 # Target architecture
 
-This is the planned architecture for Phases 2–6. Components can run in the existing local FastAPI application. The scope covers research and simulation, including backtesting and paper trading.
+This is the final target architecture across Phases 2–6. Components run within the local FastAPI application. The table below reflects implementation through Phase 4; the diagram still includes future signal, simulation and evaluation work. See [the Phase 4 flow](ai-research.md) for the current AI pipeline, which appends research after existing scoring and risk calculation.
 
 ```mermaid
 flowchart TD
@@ -35,9 +35,9 @@ Backtesting replays versioned rules on point-in-time historical inputs. Forward 
 
 | Layer | Available today | Planned capability |
 |---|---|---|
-| Market data and indicators | Demo and Imported modes, daily indicators | Provider mode, validated OHLCV and trading sessions, session-aware freshness, actual session VWAP when source data supports it, and time-adjusted intraday RVOL |
-| News and earnings | Simulated or manually supplied JSON and rules-based scoring | Sourced retrieval with publication and availability times, deduplication, SEC filings, disclosures, earnings calendars, and analyst estimates where accessible |
-| Orchestration | Concurrent Python workers and optional post-analysis LLM critique | Bounded, structured LLM agents for news and earnings, with evidence review and a deterministic technical worker |
+| Market data and indicators | Demo, Imported and Alpaca Provider modes; validated daily/intraday inputs, session-aware freshness, VWAP and intraday RVOL when coverage permits | Additional providers/coverage only as needed; unavailable data stays explicit |
+| News and earnings | Alpaca news metadata, SEC filing metadata/links, Massive/Benzinga earnings and guidance adapters with provenance; local fixtures preserved | Full article/filing text and XBRL extraction remain absent; paid source coverage depends on entitlements |
+| Orchestration | Concurrent deterministic workers plus optional parallel LLM researchers, exact citation validation, independent LLM review and deterministic synthesis; offline SDK validation | Live account/model verification and research-quality evaluation; later reviewed findings can inform versioned signal rules |
 | Signal and risk | Fixed scoring, mixed data and decision statuses, approximate risk sizing | Configurable and versioned rules, separate data and signal status, and deterministic risk validation |
 | Paper trading | Manual SQLite log | Simulated fills, open and closed positions, partial exits, fees, slippage, P&L, and journal |
 | Evaluation | No backtesting or performance evaluation | Time-ordered replay, out-of-sample and benchmark comparisons, and dashboard reports |

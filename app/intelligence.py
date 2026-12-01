@@ -1,11 +1,15 @@
 """Deterministic research assessments. Each source can fail independently."""
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from math import isfinite
 import re
 
 from .edgar import edgar
-from .research_sources import AlpacaNews, EarningsProvider, MassiveEarnings, NewsProvider, collect, utcnow
+from . import local_settings
+from .alphavantage import AlphaVantageEarnings
+from .company_news import OfficialCompanyNews
+from .research_sources import AlpacaNews, EarningsProvider, MassiveEarnings, NewsProvider, SourceError, collect, utcnow
 
 
 def source_result(records, sources, assessment="insufficient_evidence"):
@@ -18,24 +22,46 @@ def source_result(records, sources, assessment="insufficient_evidence"):
             "metrics": {"assessment": assessment, "sources": sources}, "evidence": records}
 
 
-def news_report(symbol, start=None, end=None, provider: NewsProvider | None = None):
+def news_report(symbol, start=None, end=None, provider: NewsProvider | None = None,
+                company_provider: NewsProvider | None = None):
     today = utcnow().date()
+    explicit_dates = start is not None or end is not None
     end = end or today
     start = start or end - timedelta(days=6)
     if start > end or end > today or (end - start).days > 90:
         raise ValueError("News dates must form a past or current UTC interval of at most 91 days.")
     provider = provider or AlpacaNews()
-    articles, source = collect("Alpaca News", lambda: provider.articles(symbol, start, end))
-    result = source_result(articles, [source])
-    result["metrics"].update(articles=len(articles), start=str(start), end=str(end))
+    company_provider = company_provider or OfficialCompanyNews()
+    official_start = start if explicit_dates else end - timedelta(days=89)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        media_task = pool.submit(collect, "Alpaca News", lambda: provider.articles(symbol, start, end))
+        official_task = pool.submit(collect, "Official Company News",
+                                    lambda: company_provider.articles(symbol, official_start, end))
+        articles, source = media_task.result()
+        official, official_source = official_task.result()
+    # Prefer the original announcement when the same story also arrives through Alpaca.
+    def identity(row):
+        return (re.sub(r"\W+", "", row.get("title", "").casefold()),
+                (row.get("published_at") or row.get("published_date") or "")[:10])
+    urls = {r["source_url"].split("?")[0].rstrip("/") for r in official}
+    identities = {identity(r) for r in official}
+    articles = [r for r in articles if r["source_url"].split("?")[0].rstrip("/") not in urls
+                and identity(r) not in identities]
+    result = source_result(articles + official, [source, official_source])
+    result["metrics"].update(articles=len(articles) + len(official), media_articles=len(articles),
+                             official_announcements=len(official), start=str(start), end=str(end),
+                             official_start=str(official_start), official_end=str(end))
     result["reasons"].append("Article metadata alone provides insufficient directional evidence.")
+    result["reasons"].append("Official announcements are company-issued statements, not independent reporting. "
+                             "Only headline metadata is retrieved; article bodies are not analyzed.")
     return result
 
 
 def assess_earnings(records, today):
     grouped = defaultdict(list)
     for row in records:
-        grouped[(row["fiscal_year"], row["fiscal_period"])].append(row)
+        identity = ("period_end", row["period_end"]) if row.get("period_end") else (row["fiscal_year"], row["fiscal_period"])
+        grouped[identity].append(row)
     warnings = []
     for period, group in grouped.items():
         conflicting = len({tuple(row.get(k) for k in (
@@ -70,19 +96,32 @@ def assess_earnings(records, today):
     return warnings
 
 
+def configured_earnings():
+    selected, alpha_key = local_settings("FINAGENTS_EARNINGS_PROVIDER", "ALPHAVANTAGE_API_KEY")
+    selected = selected.lower() or ("alphavantage" if alpha_key else "massive")
+    if selected == "alphavantage":
+        return AlphaVantageEarnings()
+    if selected == "massive":
+        return MassiveEarnings()
+    raise SourceError("invalid_configuration", "FINAGENTS_EARNINGS_PROVIDER must be alphavantage or massive.")
+
+
 def earnings_report(symbol, provider: EarningsProvider | None = None):
     today = utcnow().date()
-    provider = provider or MassiveEarnings()
     start = today - timedelta(days=400)
     filings, sec = collect("SEC EDGAR", lambda: edgar.filings(symbol, today))
-    events, calendar = collect("Massive / Benzinga Earnings",
-                               lambda: provider.calendar(symbol, start, today + timedelta(days=120)))
-    guidance, guide = collect("Massive / Benzinga Guidance", lambda: provider.guidance(symbol, start, today))
+    try:
+        provider = provider or configured_earnings()
+        records, sources = provider.research(symbol, start, today + timedelta(days=120))
+    except SourceError as exc:
+        records, sources = [], [{"provider": "Earnings configuration", "status": exc.status,
+                                 "checked_at": utcnow().isoformat(), "warnings": [str(exc)]}]
+    events = [row for row in records if row["kind"] == "earnings"]
     events.sort(key=lambda row: row["date"], reverse=True)
     warnings = assess_earnings(events, today)
     latest = next((r for r in events if r["date"] <= str(today)
                    and (r["actual_eps"] is not None or r["actual_revenue"] is not None)), None)
-    result = source_result(events + guidance + filings, [calendar, guide, sec],
+    result = source_result(events + [r for r in records if r["kind"] != "earnings"] + filings, sources + [sec],
                            latest["assessment"] if latest else "insufficient_evidence")
     result["reasons"].extend(warnings)
     for metric in ("eps", "revenue"):
@@ -90,4 +129,7 @@ def earnings_report(symbol, provider: EarningsProvider | None = None):
             result["reasons"].append(f"{metric.upper()} consensus is unavailable for the latest reported result.")
     if latest and latest["stale"]:
         result["reasons"].append("The latest reported result is older than 120 days.")
+    if isinstance(provider, AlphaVantageEarnings):
+        result["reasons"].append("Alpha Vantage statements and estimate snapshots are displayed separately; "
+                                 "no historical revenue surprise is inferred from a current estimate.")
     return result

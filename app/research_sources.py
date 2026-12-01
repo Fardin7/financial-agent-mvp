@@ -57,7 +57,8 @@ def collect(source, fetch):
         batch, state = Batch(warnings=["Invalid provider response."]), "invalid_data"
     checked = utcnow().isoformat()
     for record in batch.records:
-        record.update(provider=source, retrieved_at=checked, provenance="PROVIDER-SOURCED")
+        record.update(provider=source, provenance="PROVIDER-SOURCED")
+        record.setdefault("retrieved_at", checked)
     return batch.records, {"provider": source, "status": state, "checked_at": checked, "warnings": batch.warnings}
 
 
@@ -82,6 +83,7 @@ class NewsProvider(Protocol):
 class EarningsProvider(Protocol):
     def calendar(self, symbol: str, start: date, end: date) -> Batch: ...
     def guidance(self, symbol: str, start: date, end: date) -> Batch: ...
+    def research(self, symbol: str, start: date, end: date) -> tuple[list[dict], list[dict]]: ...
 
 
 class AlpacaNews:
@@ -186,3 +188,9 @@ class MassiveEarnings:
 
     def guidance(self, symbol, start, end):
         return self._records("guidance", symbol, start, end)
+
+    def research(self, symbol, start, end):
+        events, calendar = collect("Massive / Benzinga Earnings", lambda: self.calendar(symbol, start, end))
+        guidance, guide = collect("Massive / Benzinga Guidance",
+                                  lambda: self.guidance(symbol, start, min(end, utcnow().date())))
+        return events + guidance, [calendar, guide]

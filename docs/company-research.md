@@ -2,7 +2,7 @@
 
 Select **Provider** and a ticker, then run analysis. The Persian dashboard shows company news and earnings in separate panels. Expand a financial event to inspect its figures, source, period, and dates. Demo uses fictional fixtures and Imported uses the supplied local files and labels. Neither local mode contacts these providers.
 
-To retrieve research independently of price data, open `/docs` and run `GET /api/research/{symbol}`. For example, `/api/research/NVDA?start=2026-03-01&end=2026-03-07` filters **news** to those inclusive UTC dates. Omit both dates for the trailing seven calendar days. The maximum interval is 91 calendar days. Earnings and filings use their own windows. Historical news filtering retrieves the provider's currently available metadata and revisions.
+To retrieve research independently of price data, open `/docs` and run `GET /api/research/{symbol}`. For example, `/api/research/NVDA?start=2026-03-01&end=2026-03-07` filters both news sources to those inclusive dates (UTC for timestamped records; the publisher's date for date-only announcements). Omit both dates for seven calendar days of Alpaca news plus up to 90 calendar days of official company announcements in a separate dashboard section. Explicit date intervals remain limited to 91 calendar days. Earnings and filings use their own windows. Historical news filtering retrieves currently available metadata and revisions, not a complete historical archive.
 
 ## Access and configuration
 
@@ -10,12 +10,15 @@ Set these variables in the environment that starts the local server. Keep creden
 
 | Source | Configuration | Data and access |
 |---|---|---|
+| Official company newsrooms | No API key; currently NVDA and COHR | Public headline, original link and publication date from the company's own feed/listing. Retrieved alongside Alpaca. See [official company news](company-news.md) for coverage, caching and limitations. |
 | Alpaca News | `APCA_API_KEY_ID`, `APCA_API_SECRET_KEY` | Requires an Alpaca account with appropriate news access. Coverage, history, and delay depend on the entitlement. Returns ticker-tagged headlines, publisher links, and publication time. [News API](https://docs.alpaca.markets/us/reference/news-3) |
 | SEC EDGAR | `SEC_USER_AGENT` containing your organization or name and a monitored contact email | Public access without a paid subscription or API key. The ticker directory maps to the issuer's CIK. Recent submissions identify the original primary documents. [Submissions API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) · [Fair access](https://www.sec.gov/os/accessing-edgar-data) |
 | Massive / Benzinga Earnings | `MASSIVE_API_KEY` | Requires the Benzinga Earnings entitlement, typically a paid add-on. Provides the event calendar, projected or confirmed dates, as-reported event time, comparable prior-period figures, and paired estimates and actuals where supplied. [Earnings API](https://massive.com/docs/rest/partners/benzinga/earnings) |
 | Massive / Benzinga Corporate Guidance | Same key, separate Corporate Guidance entitlement | Returns company-issued EPS and revenue guidance ranges and release type for the applicable fiscal period. Access can differ from the Earnings entitlement. [Guidance API](https://massive.com/docs/rest/partners/benzinga/corporate-guidance) |
 
-The dashboard is for local research under the user's source entitlements. News retrieval requests metadata only and links to the publisher. The existing optional OpenAI critique receives only availability statuses for Provider-mode news and earnings. These source integrations do not require an OpenAI key.
+The dashboard is for local research under the user's source entitlements. News retrieval requests metadata only and links to the publisher. These source integrations do not require an OpenAI key. [Phase 4 AI research](ai-research.md) optionally interprets the retrieved evidence: SEC and public official-announcement metadata can be included, while Alpaca and Massive metadata are excluded from AI packets unless the user configures source sharing under applicable access terms. The original availability-only critique has been replaced.
+
+The earnings provider can now be switched to **Alpha Vantage** using `FINAGENTS_EARNINGS_PROVIDER=alphavantage` and `ALPHAVANTAGE_API_KEY`. These two settings also support ignored local `.env`. This alternative supplies EPS history, income statements and separate estimate snapshots, with caching and a free-tier request budget. It does not supply company guidance. See [Alpha Vantage setup, data boundaries and live verification](alpha-vantage.md). The Massive-specific coverage below applies only when Massive is selected. Alpha Vantage requires its own `alphavantage` entry in the optional AI source-sharing list.
 
 ## Coverage and interpretation
 

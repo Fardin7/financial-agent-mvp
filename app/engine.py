@@ -5,13 +5,16 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from time import perf_counter
 from .datasource import read_bars, normalize_symbol
-from .agents import TechnicalAgent, NewsAgent, EarningsAgent, RiskAgent, SynthesisAgent
+from .agents import TechnicalAgent, NewsAgent, EarningsAgent, RiskAgent
+from .ai_research import add_research
+from .llm import LLMProvider
 from .marketdata import configured_provider, provider_analysis
 
 
 class Orchestrator:
-    def __init__(self, use_llm: bool = True):
+    def __init__(self, use_llm: bool = False, llm_provider: LLMProvider | None = None):
         self.use_llm = use_llm
+        self.llm_provider = llm_provider
 
     def analyze(self, symbol: str, mode: str = "demo", capital_usd: float = 5000, max_loss_usd: float = 200) -> dict:
         symbol=normalize_symbol(symbol)
@@ -87,7 +90,5 @@ class Orchestrator:
             "market_data_sample":[{"timestamp":b["timestamp"],"close":b["close"]} for b in bars[-90:]],
             "disclaimer":"Educational analysis, not investment advice. Last close is not a live quote. No guarantee of stops, targets, or profits.",
         }
-        synthesis=SynthesisAgent().run(report).to_dict() if self.use_llm else {"agent":"synthesis","status":"disabled","score":None,"reasons":["Optional AI critique disabled for this request."],"metrics":{},"evidence":[]}
-        agents["synthesis"]=synthesis
-        trace.append({"agent":"synthesis","status":synthesis["status"]})
+        add_research(report, self.use_llm, self.llm_provider)
         return report

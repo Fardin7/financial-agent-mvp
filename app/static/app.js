@@ -39,8 +39,18 @@ function researchSection(title,agent,rows){
  ${rows.join("")}<ul class="muted-list">${details.map(note=>`<li>${escapeHTML(note)}</li>`).join("")}</ul></div>`;
 }
 function renderResearch(agents){
- const news=agents.news.evidence.map(item=>`<p>${sourceLink(item.source_url,item.title)}<br>
- <small>${escapeHTML(item.source_name||item.provenance)} · ${escapeHTML(item.published_at)} · ${escapeHTML(item.provenance)}</small></p>`);
+ const newsRow=item=>`<p>${sourceLink(item.source_url,item.title)}<br>
+ <small>${escapeHTML(item.source_name||item.provenance)} · ${escapeHTML(item.published_at||item.published_date)}${item.date_precision==="day"?" · ساعت انتشار اعلام نشده":""} · ${escapeHTML(item.provenance)}
+ ${item.retrieved_at?"<br>زمان دریافت: "+escapeHTML(item.retrieved_at):""}${item.cached?" · ذخیره‌شده محلی":""}${item.stale?" · خبر قدیمی (بیش از ۳۰ روز)":""}</small></p>`;
+ const official=agents.news.evidence.filter(item=>item.kind==="company_announcement");
+ const media=agents.news.evidence.filter(item=>item.kind!=="company_announcement");
+ const news=media.map(newsRow);
+ if(agents.news.metrics.official_start){
+  news.unshift(`<h4>اخبار رسانه‌ها</h4><small>${escapeHTML(agents.news.metrics.start)} — ${escapeHTML(agents.news.metrics.end)}</small>`);
+  news.push(`<h4>اطلاعیه‌های رسمی شرکت</h4><small>${escapeHTML(agents.news.metrics.official_start)} — ${escapeHTML(agents.news.metrics.official_end)}</small><p>عنوان و تاریخ از وب‌سایت شرکت؛ متن کامل بررسی نشده است. اطلاعیه شرکت، گزارش مستقل نیست.</p>`);
+  if(!official.length)news.push("<p>اطلاعیه رسمی در این بازه در دسترس نیست؛ وضعیت منبع را در پایین ببینید.</p>");
+ }
+ news.push(...official.map(newsRow));
  const earnings=agents.earnings.evidence.map(item=>{
   let title, lines=[];
   if(item.kind==="filing"){
@@ -48,11 +58,23 @@ function renderResearch(agents){
    lines=[`ثبت ${item.filing_date} · دوره ${item.report_date||"—"}`,item.published_at];
    if(item.results_disclosure)lines.push("افشای نتایج مالی · Item 2.02");
   }else if(item.kind==="earnings"){
-   title=`${item.fiscal_year||"—"} ${item.fiscal_period||"—"} · ${item.date} ${item.time||""} · ${item.date_status}`;
+   title=`${item.period_end?"دوره منتهی به "+item.period_end:`${item.fiscal_year||"—"} ${item.fiscal_period||"—"}`} · ${item.date} ${item.time||""} · ${item.date_status}`;
    for(const [key,label] of [["eps","EPS"],["revenue","درآمد"]]){
     lines.push(`${label} (${item.currency||"—"} · ${item[key+"_method"]||"—"}): واقعی ${num(item["actual_"+key])} · اجماع ${num(item["estimated_"+key])} · دوره قبل ${num(item["previous_"+key])} · اختلاف ٪ ${num(item[key+"_surprise_pct"])}`);
    }
    lines.push(item.assessment,item.conflicting?"داده‌های متعارض":null,item.stale?"نتیجه قدیمی":null);
+   if(item.provider_eps_surprise_pct!=null)lines.push(`اختلاف EPS اعلام‌شده توسط ارائه‌دهنده: ٪ ${num(item.provider_eps_surprise_pct)} · محاسبه مستقل نیست`);
+   if(item.comparison_note)lines.push(item.comparison_note);
+  }else if(item.kind==="income_statement"){
+   title=`صورت سود و زیان · دوره منتهی به ${item.period_end}`;
+   lines=[`درآمد واقعی: ${num(item.actual_revenue)} · سود خالص: ${num(item.net_income)} · ${item.currency||"ارز نامشخص"}`,
+          "تاریخ پایان دوره، تاریخ انتشار گزارش نیست.",item.comparison_note,item.conflicting?"داده‌های متعارض":null];
+  }else if(item.kind==="earnings_estimate"){
+   title=`برآورد تحلیلگران · دوره منتهی به ${item.period_end} · ${item.horizon}`;
+   lines=[`اجماع EPS: ${num(item.estimated_eps)} · تعداد تحلیلگران: ${num(item.eps_analyst_count,0)}`,
+          `اجماع درآمد: ${num(item.estimated_revenue)} · تعداد تحلیلگران: ${num(item.revenue_analyst_count,0)}`,
+          "برآورد فعلی ارائه‌دهنده؛ ارز و مبنای حسابداری نامشخص. اجماع پیش از انتشار تأیید نشده است.",
+          item.comparison_note,item.conflicting?"داده‌های متعارض":null];
   }else if(item.kind==="guidance"){
    title=`راهنمایی شرکت · ${item.date} · ${item.fiscal_year||"—"} ${item.fiscal_period||"—"}`;
    lines=[`EPS: ${num(item.min_eps_guidance)} – ${num(item.max_eps_guidance)} · درآمد: ${num(item.min_revenue_guidance)} – ${num(item.max_revenue_guidance)} · ${item.currency||"—"}`,item.release_type];
@@ -63,9 +85,35 @@ function renderResearch(agents){
   }
   return `<details><summary>${escapeHTML(title)}</summary><p>${lines.filter(Boolean).map(escapeHTML).join("<br>")}<br>
   ${sourceLink(item.source_url,item.source_name||item.provenance)} · ${escapeHTML(item.provenance)}
-  ${item.last_updated?" · "+escapeHTML(item.last_updated):""}</p></details>`;
+  ${item.last_updated?" · "+escapeHTML(item.last_updated):""}
+  ${item.retrieved_at?"<br>زمان دریافت: "+escapeHTML(item.retrieved_at):""}
+  ${item.cached?" · داده ذخیره‌شده محلی":""}</p></details>`;
  });
  return researchSection("اخبار شرکت",agents.news,news)+researchSection("درآمد و گزارش‌های مالی",agents.earnings,earnings);
+}
+function renderAI(agents){
+ if(!agents.news_ai)return "";
+ const sources=new Map([...agents.news.evidence,...agents.earnings.evidence].map(row=>[row.ref,row]));
+ const names={news_ai:"تحلیل هوشمند اخبار",earnings_ai:"تحلیل هوشمند درآمد",evidence_review:"بررسی مستقل شواهد",synthesis:"جمع‌بندی پژوهش"};
+ const statuses={completed:"تکمیل شد",unconfigured:"کلید یا مدل تنظیم نشده",no_evidence:"شواهد قابل استفاده موجود نیست",withheld:"نتیجه به تأیید نرسید",insufficient_evidence:"شواهد ناکافی",timeout:"زمان پاسخ پایان یافت",rate_limited:"محدودیت درخواست ارائه‌دهنده",provider_error:"خطای ارائه‌دهنده",invalid_output:"پاسخ نامعتبر مدل",invalid_review:"بررسی نامعتبر",tool_denied:"درخواست ابزار غیرمجاز رد شد",invalid_configuration:"تنظیمات نامعتبر",sdk_unavailable:"کتابخانه اتصال نصب نشده",incomplete_response:"پاسخ ناقص"};
+ const directions={bullish:"عامل بالقوه مثبت",bearish:"عامل بالقوه منفی",mixed:"شواهد متضاد",uncertain:"نامطمئن"};
+ return ["news_ai","earnings_ai","evidence_review","synthesis"].map(id=>{
+  const run=agents[id];
+  const findings=id==="synthesis"?[]:run.findings.map(f=>{
+   const citations=f.citations.map(c=>{
+    const row=sources.get(c.ref);
+    const stamp=row?.published_at||row?.published_date||row?.filing_date||row?.date||row?.period||"زمان ناموجود";
+    return sourceLink(row?.source_url,`${row?.source_name||row?.provenance||"—"} · ${stamp} · ${c.field} = ${c.value}`);
+   }).join(" · ");
+   return `<p>${escapeHTML(f.interpretation)}<br><small>${escapeHTML({company:"ویژه شرکت",sector:"در سطح صنعت",unclear:"دامنه نامشخص"}[f.scope]||f.scope)} · ${escapeHTML(directions[f.direction]||f.direction)} · ${escapeHTML({low:"اطمینان محدود",moderate:"اطمینان متوسط"}[f.confidence]||f.confidence)} · ${citations}</small></p>`;
+  });
+  const notes=[...run.warnings,...run.missing_information].map(w=>`<li>${escapeHTML(w)}</li>`).join("");
+  const usage=run.usage;
+  const usageLine=usage.requests?`<p class="subtle">${escapeHTML(usage.model)} · درخواست: ${num(usage.requests,0)} · توکن ورودی / خروجی: ${num(usage.input_tokens,0)} / ${num(usage.output_tokens,0)} · هزینه تخمینی: ${usage.estimated_usd==null?"ناموجود":`$${num(usage.estimated_usd,6)}`}${usage.usage_complete?"":" · آمار مصرف ناقص است"}</p>`:"";
+  const configNote=run.status==="unconfigured"?"<p>برای فعال‌سازی، OPENAI_API_KEY و OPENAI_MODEL را در فایل محلی .env یا محیط اجرای سرور تنظیم کنید.</p>":"";
+  return `<section class="subpanel"><h3>${escapeHTML(names[id])} · ${run.origin==="llm"?"تفسیر مدل زبانی":"جمع‌بندی قاعده‌محور"}</h3>
+  <p>${escapeHTML(statuses[run.status]||run.status)} · ${escapeHTML(directions[run.assessment]||statuses[run.assessment]||run.assessment)}</p>${configNote}${findings.join("")}${usageLine}<ul>${notes}</ul></section>`;
+ }).join("");
 }
 function selectReport(symbol){
  active=symbol;renderCards();const r=reports.find(x=>x.symbol===symbol);if(!r)return;
@@ -88,7 +136,7 @@ function selectReport(symbol){
  ${renderResearch(r.agents)}
  </div><div class="subpanel" style="margin-top:18px"><h3>ردیابی اجرای عامل‌ها</h3><div class="trace">${r.trace.map(x=>`<span dir="ltr">${escapeHTML(x.agent)} · ${escapeHTML(x.status)}</span>`).join("")}</div>
  <ul class="muted-list">${r.warnings.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul>
- ${r.agents.synthesis.status==="completed"?`<h3>نقد اختیاری مدل زبانی</h3><p style="line-height:2">${escapeHTML(r.agents.synthesis.reasons.join("\n"))}</p>`:""}
+ ${renderAI(r.agents)}
  </div>
  ${r.metadata.mode==="provider"?"":`<div class="paper-form"><strong>ثبت فرضی در دفتر:</strong><input type="number" min="1" max="100000" id="paper-qty" value="${Math.max(1,rm.max_whole_shares||1)}" aria-label="تعداد سهم"/><button class="secondary" id="paper-buy">ثبت خرید آزمایشی</button><button class="ghost" id="paper-sell">ثبت فروش آزمایشی</button><span class="subtle">بدون هیچ ارتباطی با کارگزار</span></div>`}`;
  $("details").innerHTML=html;$("details").hidden=false;
