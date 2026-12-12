@@ -1,24 +1,26 @@
 # FinAgents MVP · Financial Multi-Agent Research + Signal Lab
 
-**نسخه آزمایشی و قابل‌اجرا برای تحقیق و شبیه‌سازی. هیچ اتصال زنده به کارگزاری یا اجرای سفارش واقعی وجود ندارد.**
+**A runnable MVP for financial research and simulation. There is no live brokerage connection or real order execution.**
 
-## قابلیت‌هایی که واقعاً پیاده‌سازی شده‌اند
+## Implemented Features
 
-- Orchestrator با سه تحلیلگر مستقل و موازی: تکنیکال، اخبار، گزارش درآمد / بنیادی؛ سپس عامل مدیریت ریسک.
-- محاسبات قطعی: EMA (9/20/50/200)، RSI 14 به روش Wilder، MACD (12/26/9)، ATR 14، RVOL کندل روزانه تکمیل‌شده و محدوده مکانیکی حمایت/مقاومت ۲۰ کندل قبلی.
-- در حالت Provider، VWAP جلسه و RVOL درون‌روزی از دادهٔ دقیقه‌ای معتبر محاسبه می‌شوند. در صورت نبود پوشش کافی، شاخص ناموجود گزارش می‌شود.
-- امتیازدهی آموزشی ۰–۱۰۰، وضعیت داده، زمان آخرین کندل و ردگیری عامل‌ها.
-- API و داشبورد فارسی RTL برای چهار نماد نمونه: `NVDA`, `MU`, `COHR`, `PANW`.
-- انتخاب یک نماد یا تحلیل همهٔ نمادهای فهرست، با سه حالت Demo، Imported و Provider.
-- وارد کردن CSV خودتان (فقط کندل روزانه کامل؛ **منبع تأیید نمی‌شود**).
-- دفتر معاملات آزمایشی SQLite؛ **قیمت معامله صرفاً قیمت مرجع آخرین کندل است** و به معنی اجرای واقعی نیست.
-- دو تحلیلگر اختیاری مبتنی بر OpenAI برای اخبار و درآمد، همراه با بررسی مستقل شواهد، ارجاع به منابع و نمایش وضعیت اجرا. خروجی هوش مصنوعی امتیاز یا حدود ریسک را تغییر نمی‌دهد.
-- تست‌های خودکار.
-- دریافت خودکار اطلاعیه‌های رسمی NVIDIA و Coherent در کنار اخبار Alpaca؛ بدون کلید جدید و مستقل از اعتبار OpenAI. تاریخ و منبع خبر جداگانه نمایش داده می‌شود. [راهنما و محدودیت‌ها](docs/company-news.md)
+- An orchestrator runs three independent workers in parallel: technical analysis, news, and earnings/fundamentals. A risk management worker runs afterward.
+- Deterministic calculations: EMA (9/20/50/200), Wilder's RSI 14, MACD (12/26/9), ATR 14, completed daily RVOL, and mechanical support/resistance over the previous 20 candles.
+- In Provider mode, session VWAP and intraday RVOL are calculated from validated minute data. Indicators are explicitly marked unavailable when coverage is insufficient.
+- An educational score from 0 to 100, data status, the latest candle timestamp, and agent execution traces.
+- An API and an English dashboard with a left-to-right layout for four example symbols: `NVDA`, `MU`, `COHR`, `PANW`. Both FinAgents and MSMI use English interface labels and Gregorian dates with the Europe/Berlin display timezone.
+- Analysis of a single symbol or all watchlist symbols, with Demo, Imported, and Provider data modes.
+- CSV import for completed daily candles only. **The data source is not verified.**
+- A local SQLite paper trading journal. **The recorded trade price is only the latest candle's reference price**, not an actual market execution.
+- Two optional OpenAI analysts for news and earnings, with independent evidence review, source citations, and execution status. AI output cannot change the score or risk limits.
+- Automated tests.
+- Automatic retrieval of official NVIDIA and Coherent announcements alongside Alpaca news, with no additional API key and no dependence on OpenAI credits. Publication dates and sources are displayed separately. [Guide and limitations](docs/company-news.md)
 
-## اجرای محلی
+## Run Locally
 
-Python 3.11+ لازم است.
+The **Market & Smart Money Intelligence (MSMI)** module is available at `/intelligence`. It includes official and optional sources, evidence history, explainable scores, local alerts, and historical event studies. See the [setup guide, required keys, and coverage limitations](docs/msmi.md) and the [architecture and implementation plan](docs/msmi-plan.md). Automatic monitoring is off by default. Paid sources require configured access before they can be used.
+
+Requires Python 3.11 or later.
 
 ```bash
 cd financial-agent-mvp
@@ -33,35 +35,35 @@ pip install -r requirements.txt
 python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
-مرورگر: `http://127.0.0.1:8000`
+Open the [main dashboard](http://127.0.0.1:8000) in your browser.
 
-مستندات API: `http://127.0.0.1:8000/docs`
+API documentation: [Interactive API docs](http://127.0.0.1:8000/docs).
 
-`requirements.txt` پایگاه دادهٔ مناطق زمانی `tzdata` را برای ویندوز نصب می‌کند.
+`requirements.txt` installs the `tzdata` timezone database for Windows.
 
-تست‌های API از فایل‌های موقت و پاسخ‌های شبیه‌سازی‌شدهٔ ارائه‌دهنده استفاده می‌کنند.
+API tests use temporary files and mocked provider responses.
 
 ```bash
 python -m pytest -q
 ```
 
-## اجرای CLI (بدون مرورگر)
+## Run from the CLI (No Browser Required)
 
 ```bash
 python -m app.cli --symbol NVDA --mode demo
 python -m app.cli --symbol NVDA --mode imported --capital 5000 --max-loss 200
 ```
 
-## منبع داده
+## Data Sources
 
-- تمام فایل‌های `data/demo/*.csv` و متون demo، **مصنوعی و خیالی** هستند؛ فقط برای نشان دادن عملکرد نرم‌افزار.
-- حالت **Provider** دادهٔ تاریخی Alpaca را با کلیدهای حساب و تأخیر احتیاطی دریافت می‌کند. برای تنظیم کلید، پوشش خوراک و قواعد اعتبارسنجی، [راهنمای منابع داده](docs/market-data.md) را ببینید.
-- برای ورود داده از رابط وب استفاده کنید، یا فایل‌ها را با ساختار زیر در `data/imported/SYMBOL.csv` ذخیره کنید.
-- ستون‌های الزامی: `timestamp,open,high,low,close,volume`؛ زمان‌ها باید ISO 8601 و دارای ناحیه زمانی باشند.
-- کندل‌ها باید **روزانه، تکمیل‌شده و مرتب‌شده** باشند. برنامه ترتیب زمانی را بررسی می‌کند. بررسی کامل بودن کندل، جلسهٔ معاملاتی و اعتبار منبع بر عهدهٔ واردکننده است.
-- برای اخبار و بنیادی اختیاری، می‌توان به‌ترتیب فایل‌های `data/imported/news.json` و `data/imported/fundamentals.json` را با ساختار نمونه‌های demo پر کرد. این داده‌ها نیز صرفاً «واردشده توسط کاربر» محسوب می‌شوند.
+- All `data/demo/*.csv` files and demo text are **synthetic and fictional**, provided only to demonstrate the software.
+- **Provider** mode retrieves historical Alpaca data using account credentials and a conservative publication delay. See the [market data guide](docs/market-data.md) for credential setup, feed coverage, and validation rules.
+- Import data through the web interface, or save files at `data/imported/SYMBOL.csv` using the required format below.
+- Required columns: `timestamp,open,high,low,close,volume`. Timestamps must use ISO 8601 and include a timezone.
+- Candles must be **daily, completed, and in chronological order**. The application checks ordering. The importer is responsible for confirming candle completeness, trading sessions, and source authenticity.
+- Optional news and fundamentals can be supplied through `data/imported/news.json` and `data/imported/fundamentals.json`, respectively, using the demo files as format examples. These remain user-supplied data.
 
-## تنظیم بررسی مدل زبانی (اختیاری)
+## Configure AI Research (Optional)
 
 ```bash
 export OPENAI_API_KEY="your-key-here"
@@ -71,30 +73,30 @@ export OPENAI_MODEL="a-model-id-available-in-your-API-account"
 # $env:OPENAI_MODEL="..."
 ```
 
-برای ذخیرهٔ دائمی تنظیمات، `OPENAI_API_KEY=your-key-here` و `OPENAI_MODEL=your-model-id` را در فایل محلی `.env` در ریشهٔ پروژه قرار دهید؛ این فایل وارد Git نمی‌شود. مقدارهای غیرخالی محیط اجرای سرور بر فایل اولویت دارند. پس از تغییر کد، سرور را یک‌بار دوباره اجرا کنید و گزینه «تحلیل اختیاری اخبار و درآمد با هوش مصنوعی و بررسی شواهد» را در داشبورد فعال کنید. اتصال از طریق SDK رسمی و Responses API است. برای CLI از `--llm` استفاده کنید.
+To save these settings permanently, put `OPENAI_API_KEY=your-key-here` and `OPENAI_MODEL=your-model-id` in the local `.env` file at the project root. This file is excluded from Git. Nonempty server environment variables take precedence over values in the file. Restart the server after code changes, then enable **Optional AI news and earnings analysis with evidence review** in the dashboard. New AI interpretations are requested in English; exact source quotations are preserved. The integration uses the official SDK and Responses API. For the CLI, add `--llm`.
 
-دو عامل اخبار و درآمد موازی اجرا می‌شوند؛ سپس مقدارهای ارجاع‌شده با دادهٔ ورودی تطبیق داده می‌شوند و عامل مستقلی استنتاج‌ها را بررسی می‌کند. خروجی تأییدنشده نمایش داده نمی‌شود و علت آن گزارش می‌شود. نبود کلید، مدل یا شواهد کافی به‌صورت وضعیت مشخص نمایش داده می‌شود؛ تحلیل قطعی همچنان کار می‌کند. کلید خود را در مخزن یا فایل عمومی قرار ندهید.
+The news and earnings agents run in parallel. Cited values are then checked against the input data, and an independent agent reviews the interpretations. Unapproved findings are withheld, with an explanation. Missing credentials, an unconfigured model, or insufficient evidence produce explicit statuses; deterministic analysis continues to work. Do not put API keys in the repository or public files.
 
-اشتراک دادهٔ ارائه‌دهندگان تجاری با مدل به‌صورت پیش‌فرض خاموش است. تنظیم آن، حدود درخواست، هزینهٔ تخمینی و محدودیت‌های تحلیل در [راهنمای هوش مصنوعی فاز ۴](docs/ai-research.md) توضیح داده شده است. اتصال واقعی OpenAI هنوز بررسی نشده؛ آزمون سرتاسری Demo با SDK واقعی و پاسخ‌های شبیه‌سازی‌شده اجرا می‌شود.
+Sharing commercial provider data with the model is disabled by default. Configuration, request limits, estimated costs, and analytical limitations are described in the [Phase 4 AI research guide](docs/ai-research.md). Live OpenAI connectivity has not been verified by the automated tests; the end-to-end Demo test uses the real SDK with mocked responses.
 
-## معماری
+## Architecture
 
-داشبورد از طریق FastAPI برای هر نماد یک گزارش می‌گیرد. هماهنگ‌کننده داده را می‌خواند و سه پردازشگر تکنیکال، اخبار و درآمد را موازی اجرا می‌کند. موتور ریسک با قواعد ثابت اندازهٔ موقعیت فرضی را محاسبه می‌کند. سپس امتیاز و وضعیت گزارش تعیین می‌شود. در صورت فعال‌سازی هوش مصنوعی، دو تحلیلگر مدل زبانی و بررسی مستقل شواهد اجرا و نتایج به گزارش افزوده می‌شوند. جمع‌بندی نهایی قاعده‌محور است. کاربر می‌تواند جداگانه یک خرید یا فروش فرضی را در دفتر محلی SQLite ثبت کند.
+The dashboard requests one report per symbol through FastAPI. The orchestrator loads the data and runs the technical, news, and earnings workers in parallel. The deterministic risk engine calculates a hypothetical position size, then the report's score and status are assigned. When AI research is enabled, two LLM analysts and an independent evidence review stage run, and their results are appended to the report. Final synthesis is rule-based. Users can separately record a simulated buy or sell in the local SQLite journal.
 
-- [معماری پایه در پایان فاز ۱](docs/current-architecture.md)
-- [معماری و تنظیمات دادهٔ بازار در فاز ۲](docs/market-data.md)
-- [اخبار، SEC و درآمد در فاز ۳](docs/company-research.md)
-- [اخبار مستقیم وب‌سایت شرکت‌ها؛ NVDA و COHR](docs/company-news.md)
-- [دریافت درآمد و اجماع از Alpha Vantage و تنظیم کلید رایگان](docs/alpha-vantage.md)
-- [عامل‌های هوش مصنوعی و تنظیمات فاز ۴](docs/ai-research.md)
-- [معماری هدف و نمودار](docs/target-architecture.md)
-- [نقشهٔ راه توسعه](docs/development-roadmap.md)
+- [Baseline architecture at the end of Phase 1](docs/current-architecture.md)
+- [Phase 2 market data architecture and configuration](docs/market-data.md)
+- [Phase 3 news, SEC filings, and earnings](docs/company-research.md)
+- [Official company website news: NVDA and COHR](docs/company-news.md)
+- [Alpha Vantage earnings, consensus, and free API key setup](docs/alpha-vantage.md)
+- [Phase 4 AI agents and configuration](docs/ai-research.md)
+- [Target architecture and diagram](docs/target-architecture.md)
+- [Development roadmap](docs/development-roadmap.md)
 
-## محدودیت‌های نسخهٔ فعلی
+## Current Limitations
 
-- دادهٔ نمونه ساختگی است. دادهٔ واردشده را کاربر تأمین می‌کند و برنامه اعتبار منبع را تأیید نمی‌کند. برای این دو حالت، تازگی داده با آستانهٔ چهار روز تقویمی سنجیده می‌شود. در حالت Provider، تازگی بر اساس جلسه و آخرین دقیقهٔ مورد انتظار بررسی می‌شود.
-- در حالت Provider، اخبار شرکت، پرونده‌های SEC، تقویم درآمد، نتایج، اجماع تحلیلگران و راهنمایی مدیریت بر اساس دسترسی هر منبع نمایش داده می‌شوند. برای تنظیم منابع و مشاهدهٔ محدودیت‌های پوشش، [راهنمای اخبار و درآمد](docs/company-research.md) را ببینید. حالت‌های Demo و Imported همچنان اطلاعات محلی را می‌خوانند.
-- دادهٔ روزانه برای محاسبهٔ VWAP جلسه و حجم نسبی تعدیل‌شدهٔ درون‌روزی کافی نیست.
-- امتیاز حاصل قواعد پژوهشی است. حد ضرر، هدف و اندازهٔ موقعیت برآوردهای آموزشی هستند.
-- دفتر آزمایشی قیمت بسته‌شدن آخرین کندل را ثبت می‌کند. شبیه‌سازی اجرا، مدیریت موقعیت، سود و زیان و بک‌تست در نقشهٔ راه هستند.
-- برای اجرای محلی روی `127.0.0.1` طراحی شده است. API احراز هویت ندارد و به کارگزار متصل نمی‌شود.
+- Demo data is fictional. Imported data is supplied by the user, and the application does not verify its source. These two modes use a freshness threshold of four calendar days. Provider mode checks freshness against the trading session and the latest expected completed minute.
+- In Provider mode, company news, SEC filings, earnings calendars, results, analyst consensus, and management guidance depend on source availability and access. See the [news and earnings guide](docs/company-research.md) for configuration and coverage limitations. Demo and Imported modes continue to read local data.
+- Daily data alone is insufficient for session VWAP or time-adjusted intraday RVOL.
+- Scores are based on research rules. Stops, targets, and position sizes are educational estimates.
+- The paper journal records the latest candle's closing price. Execution simulation, position management, P&L tracking, and full trading strategy backtesting remain on the roadmap.
+- The application is designed to run locally at `127.0.0.1`. The API has no authentication and no brokerage connection.

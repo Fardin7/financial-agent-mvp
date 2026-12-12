@@ -242,6 +242,7 @@ class ResponsesFixture:
         self.requests.append(body)
         assert body["store"] is False and body["max_output_tokens"] == 1800
         assert request.url.path == "/v1/responses"
+        assert "in English" in body["instructions"]
         if "tools" in body:
             assert len(body["tools"]) == 1
             assert body["tools"][0]["name"] == "read_evidence"

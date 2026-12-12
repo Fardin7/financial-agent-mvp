@@ -4,5 +4,6 @@ __pycache__/
 *.pyc
 .env
 *.sqlite3
+*.sqlite3-*
 data/imported/*.csv
 data/imported/*.json

@@ -9,6 +9,8 @@ def isolate_alpaca_file(tmp_path, monkeypatch):
     from app import alphavantage
     monkeypatch.setattr(alphavantage, "CACHE_DB", tmp_path / "research-cache.sqlite3")
     monkeypatch.setattr(alphavantage, "REQUEST_SPACING", 0)
+    from app.msmi import store as msmi_store
+    monkeypatch.setattr(msmi_store, "DB_PATH", tmp_path / "msmi.sqlite3")
     from app import company_news
     from app.research_sources import SourceError
     monkeypatch.setattr(company_news, "_cache", {})

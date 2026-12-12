@@ -1,5 +1,6 @@
 import io
 import csv
+import re
 from functools import partial
 from shutil import copytree
 from datetime import datetime, timedelta, timezone
@@ -85,7 +86,21 @@ def test_status_on_recent_import_remains_unverified():
 
 def test_api_health_and_ui():
     assert client.get('/api/health').json()['broker_execution'] is False
-    assert '<html lang="fa" dir="rtl">' in client.get('/').text
+    for path in ('/', '/intelligence'):
+        response = client.get(path)
+        assert '<html lang="en" dir="ltr">' in response.text
+        assert response.headers['cache-control'] == 'no-cache'
+        # Versioned URLs replace scripts cached before the English UI update.
+        assets = re.findall(r'(?:src|href)="(/static/[^\"]+)"', response.text)
+        assert assets and all('?v=' in asset for asset in assets)
+        for asset in assets:
+            resource = client.get(asset)
+            assert resource.status_code == 200
+            assert resource.headers['cache-control'] == 'no-cache'
+            assert not re.search(r'[\u0600-\u06ff]', resource.text)
+            cached = client.get(asset, headers={'If-None-Match': resource.headers['etag']})
+            assert cached.status_code == 304
+            assert cached.headers['cache-control'] == 'no-cache'
     assert 'NVDA' in client.get('/api/symbols').text
 
 

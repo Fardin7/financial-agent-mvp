@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinAgents · Market &amp; Smart Money Intelligence</title>
+<link rel="stylesheet" href="/static/style.css?v=20261202-en"><link rel="stylesheet" href="/static/msmi.css?v=20261202-en">
+<script src="/static/msmi.js?v=20261202-en" defer></script></head>
+<body><div class="layout">
+<header class="topbar"><a href="/">← FinAgents</a><span dir="ltr">Market &amp; Smart Money Intelligence</span><span class="status-pill">Local research · No real trades</span></header>
+<main>
+<section class="hero"><div class="eyebrow">PUBLIC EVIDENCE / MARKET RESEARCH</div><h1>Market &amp; Smart Money Intelligence</h1><p>Inspect events, original sources, and disclosure timing. Missing information does not mean there was no activity.</p></section>
+<section class="panel controls"><div class="form-grid">
+<label>Research command<input id="msmi-command" dir="ltr" value="START INTELLIGENCE NVDA" maxlength="400"></label>
+<label>View<select id="msmi-view">
+<option value="dashboard">Intelligence Dashboard</option><option value="feed">Live Intelligence Feed</option>
+<option value="congress">Congressional Trading</option><option value="institutions">Institutional Trading</option>
+<option value="insiders">Corporate Insider Activity</option><option value="sentiment">Influential Investors</option>
+<option value="positioning">Short and Options Intelligence</option><option value="news">Breaking News</option>
+<option value="macro">Macroeconomic Events</option><option value="industry">Industry and Supply Chain</option>
+<option value="stock">Stock Intelligence Reports</option><option value="alerts">Alerts</option><option value="sources">Data Sources and Provider Health</option>
+</select></label>
+<label>Stock symbol<input id="filter-ticker" dir="ltr" placeholder="NVDA"></label>
+<label>Sector<select id="filter-sector"><option value="">All</option></select></label>
+<label>Person or institution<input id="filter-entity"></label>
+<label>Source<select id="filter-source"><option value="">All</option></select></label>
+<label>Verification status<select id="filter-verification"><option value="">All</option><option value="OFFICIALLY_CONFIRMED">Officially confirmed</option><option value="DIRECTLY_DISCLOSED">Directly disclosed</option><option value="CORROBORATED_REPORT">Corroborated report</option><option value="SINGLE_SOURCE_REPORT">Single-source report</option><option value="UNVERIFIED_RUMOR">Unverified rumor</option><option value="DISPUTED">Disputed</option><option value="CORRECTED">Corrected</option><option value="RETRACTED">Retracted</option></select></label>
+<label>Evidence direction<select id="filter-sentiment"><option value="">All</option><option value="bullish">Bullish</option><option value="bearish">Bearish</option><option value="neutral">Neutral / Mixed</option><option value="unknown">Unknown</option></select></label>
+<label>Observed from<input type="date" id="filter-start"></label><label>Observed through<input type="date" id="filter-end"></label>
+<label>Minimum confidence<input type="number" id="filter-confidence" min="0" max="100" value="0"></label>
+<label>Minimum materiality<input type="number" id="filter-materiality" min="0" max="100" value="0"></label>
+<label class="checkline"><input type="checkbox" id="msmi-ai">Optional AI interpretation (uses API credits)</label></div>
+<div class="actions"><button class="primary" id="msmi-report">View Research</button><button class="secondary" id="msmi-sync">Refresh Sources</button><button class="ghost" id="msmi-next" hidden>Fetch Next Batch</button><button class="ghost" id="msmi-demo">Fictional Demo</button></div>
+<p id="msmi-status" role="status" aria-live="polite"></p>
+<small>Examples: START INTELLIGENCE MU COHR CRWD · START INTELLIGENCE SEMICONDUCTORS · START SMART MONEY</small>
+<p class="subtle">The feed and news views show locally collected records. Use Refresh Sources or enable monitoring to update them; this is not a real-time streaming feed.</p>
+</section>
+<section id="msmi-summary" class="panel"></section><section id="msmi-content" class="panel"></section>
+<details class="panel"><summary>Watchlist and Automatic Monitoring</summary>
+<label>Stock symbols, separated by spaces<input id="msmi-watchlist" dir="ltr"></label>
+<label>Check interval (seconds; minimum 300)<input type="number" id="msmi-poll" min="300" value="900"></label>
+<label class="checkline"><input type="checkbox" id="msmi-monitor">Enable automatic monitoring while the server is running</label>
+<button id="msmi-save" class="secondary">Save Settings</button><p>Monitoring is off by default. Each cycle checks up to five symbols and respects each source's request limits.</p>
+</details>
+<details class="panel"><summary>Historical Event Evaluation</summary><p>Select a JSON file with completed candles, source information, a training cutoff date, and hypothetical costs. Results describe a historical event study, not guaranteed profits or real trading performance.</p>
+<label for="msmi-study-file">Event study JSON file</label>
+<input type="file" id="msmi-study-file" accept="application/json,.json"><button id="msmi-study" class="secondary">Evaluate</button><div id="msmi-study-result"></div></details>
+</main><footer>Display timezone: Europe/Berlin · Scores are research heuristics, not probabilities of profit.</footer></div></body></html>

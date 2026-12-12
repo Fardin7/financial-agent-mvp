@@ -34,9 +34,9 @@ test('shows evidence, dates, uncertainty, usage and safe text', () => {
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>|<b>event<\/b>/);
   assert.match(html, /mock-model/);
-  assert.match(html, /جمع‌بندی قاعده‌محور/);
-  assert.match(html, /اطمینان محدود/);
-  assert.match(html, /شواهد متضاد/);
+  assert.match(html, /Rule-based synthesis/);
+  assert.match(html, /Low confidence/);
+  assert.match(html, /Mixed evidence/);
 });
 
 test('does not activate unsafe source URLs and explains configuration failures', () => {
@@ -70,12 +70,12 @@ test('company announcements have a separate dated section and safely escaped met
      source_url: 'https://ir.coherent.com/news-release', published_date: '2026-11-18', date_precision: 'day',
      retrieved_at: '2026-11-30T12:00:00Z', stale: true, cached: true}]}, earnings: {...common, evidence: []}};
   const html = render(agents, 'renderResearch(agents)');
-  assert.match(html, /اطلاعیه‌های رسمی شرکت/);
-  assert.match(html, /اخبار رسانه‌ها/);
+  assert.match(html, /Official Company Announcements/);
+  assert.match(html, /Media News/);
   assert.match(html, /2026-11-18/);
-  assert.match(html, /ساعت انتشار اعلام نشده/);
-  assert.match(html, /خبر قدیمی/);
-  assert.match(html, /ذخیره‌شده محلی/);
+  assert.match(html, /Publication time not provided/);
+  assert.match(html, /Stale news/);
+  assert.match(html, /Locally cached/);
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>/);
 });
@@ -94,10 +94,10 @@ test('earnings separates statement actuals, snapshot estimates and vendor surpri
   const html = render(agents, 'renderResearch(agents)');
   assert.match(html, /Alpha Vantage/);
   assert.match(html, /2026-11-29T12:00:00Z/);
-  assert.match(html, /داده ذخیره‌شده محلی/);
-  assert.match(html, /محاسبه مستقل نیست/);
-  assert.match(html, /صورت سود و زیان/);
-  assert.match(html, /اجماع پیش از انتشار تأیید نشده است/);
+  assert.match(html, /Locally cached data/);
+  assert.match(html, /Not independently calculated/);
+  assert.match(html, /Income Statement/);
+  assert.match(html, /Pre-release consensus has not been verified/);
   assert.match(html, /1,500,000,000/);
   assert.match(html, /1,600,000,000/);
 });

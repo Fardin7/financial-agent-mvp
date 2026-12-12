@@ -26,6 +26,8 @@ The independent review is a separate model call with its own instructions, no to
 
 Implementation: `app/llm.py` owns schemas and the provider protocol/SDK adapter; `app/ai_research.py` owns handoffs, validation, review and synthesis; `app/engine.py` appends the workflow after the base report. `app/static/app.js` displays results. The original one-call optional critique has been replaced.
 
+Both dashboards use English labels and left-to-right layouts. New AI interpretations and review explanations are requested in English, while exact source quotations remain unchanged. Previously saved findings are not automatically translated. Display dates use English Gregorian formatting with the Europe/Berlin timezone.
+
 ## Configure and run
 
 Install the updated requirements in the Python environment that runs the app:

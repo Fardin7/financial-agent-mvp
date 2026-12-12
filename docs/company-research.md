@@ -1,6 +1,6 @@
 # Company research
 
-Select **Provider** and a ticker, then run analysis. The Persian dashboard shows company news and earnings in separate panels. Expand a financial event to inspect its figures, source, period, and dates. Demo uses fictional fixtures and Imported uses the supplied local files and labels. Neither local mode contacts these providers.
+Select **Provider** and a ticker, then run analysis. The English dashboard shows **News Intelligence** and **Earnings Intelligence** in separate panels. Expand a financial event to inspect its figures, source, period, and dates. Demo uses fictional fixtures and Imported uses the supplied local files and labels. Neither local mode contacts these providers.
 
 To retrieve research independently of price data, open `/docs` and run `GET /api/research/{symbol}`. For example, `/api/research/NVDA?start=2026-03-01&end=2026-03-07` filters both news sources to those inclusive dates (UTC for timestamped records; the publisher's date for date-only announcements). Omit both dates for seven calendar days of Alpaca news plus up to 90 calendar days of official company announcements in a separate dashboard section. Explicit date intervals remain limited to 91 calendar days. Earnings and filings use their own windows. Historical news filtering retrieves currently available metadata and revisions, not a complete historical archive.
 
